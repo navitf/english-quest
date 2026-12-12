@@ -32,8 +32,10 @@ export const he = {
   importBad: 'קובץ לא תקין',
   importOk: 'יובא בהצלחה',
   reset: 'איפוס התקדמות',
-  resetAsk: 'בטוח? כל ההתקדמות תימחק',
-  resetYes: 'כן, אפסי',
+  resetAsk: 'למחוק את כל ההתקדמות?',
+  resetYes: 'כן, למחוק',
   resetNo: 'לא',
+  loadError: 'לא ניתן לטעון את ההתקדמות. נסו שוב או פנו לעזרה.',
+  retry: 'נסו שוב',
   credit: 'איורים: Twemoji (CC-BY 4.0). גופנים: Fredoka, Nunito (OFL).',
 } as const;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { createTtsAudio, nullAudio, type AudioProvider } from './audio/audio-provider';
 import rawContent from './content/content.json';
 import type { Content } from './content/schema';
@@ -12,18 +12,25 @@ import { ParentGate } from './screens/ParentGate';
 import { Reward } from './screens/Reward';
 import { Round } from './screens/Round';
 import type { RewardInfo } from './screens/round-finish';
+import { LoadError } from './screens/LoadError';
 import { Welcome } from './screens/Welcome';
-import { defaultProgress, loadProgress, saveProgress, type Progress } from './storage/progress-store';
+import { loadProgress, saveProgress, type Progress } from './storage/progress-store';
 
 const content = rawContent as unknown as Content;
 
-export type Screen = 'loading' | 'welcome' | 'home' | 'round' | 'reward' | 'gate' | 'parent';
+export type Screen = 'loading' | 'load-error' | 'welcome' | 'home' | 'round' | 'reward' | 'gate' | 'parent';
 
 function makeAudio(): Promise<AudioProvider> {
   if (typeof window === 'undefined' || typeof window.speechSynthesis === 'undefined') {
     return Promise.resolve(nullAudio);
   }
   return createTtsAudio(window.speechSynthesis).catch(() => nullAudio);
+}
+
+/** Re-renders when the provider's `available` flips (voices that load late). */
+function useAudioChanges(audio: AudioProvider) {
+  const [, setTick] = useState(0);
+  useEffect(() => audio.onChange?.(() => setTick((t) => t + 1)), [audio]);
 }
 
 /** Dev-only: `?game=picture-match|word-match|hear-and-tap|build-sentence|balloon-hangman[&item=…][&mode=0|1|2]` renders one game. */
@@ -36,6 +43,7 @@ function DevGame({ game }: { game: string }) {
   useEffect(() => {
     makeAudio().then(setAudio);
   }, []);
+  useAudioChanges(audio);
 
   const mode = Number(params.get('mode') ?? seed % 3) as Slot['mode'];
   const kind: Slot['kind'] = game === 'build-sentence' ? 'pattern' : game === 'balloon-hangman' ? 'spelling' : 'word';
@@ -74,22 +82,36 @@ function MainApp() {
     saveProgress(p).catch((err) => console.error('saveProgress failed', err));
   }, []);
 
+  useAudioChanges(audio);
+
+  // A failed load never falls back to defaults: the first save would overwrite the real store.
+  const load = useCallback((audioReady: Promise<AudioProvider>, alive: () => boolean) => {
+    setScreen('loading');
+    Promise.all([loadProgress(content), audioReady]).then(
+      ([p, a]) => {
+        if (!alive()) return;
+        setProgressState(p);
+        setAudio(a);
+        setScreen(p.companion ? 'home' : 'welcome');
+      },
+      (err) => {
+        console.error('loadProgress failed', err);
+        if (alive()) setScreen('load-error');
+      },
+    );
+  }, []);
+  const audioReady = useRef<Promise<AudioProvider> | null>(null);
+  audioReady.current ??= makeAudio();
+
   useEffect(() => {
     let alive = true;
-    Promise.all([
-      loadProgress(content).catch(() => defaultProgress(content.version)),
-      makeAudio(),
-    ]).then(([p, a]) => {
-      if (!alive) return;
-      setProgressState(p);
-      setAudio(a);
-      setScreen(p.companion ? 'home' : 'welcome');
-    });
+    load(audioReady.current!, () => alive);
     return () => {
       alive = false;
     };
   }, []);
 
+  if (screen === 'load-error') return <LoadError onRetry={() => load(audioReady.current!, () => true)} />;
   if (screen === 'loading' || !progress) return <div class="loading">…</div>;
 
   switch (screen) {

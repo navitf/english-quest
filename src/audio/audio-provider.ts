@@ -1,7 +1,10 @@
 export interface AudioProvider {
-  available: boolean;
+  /** May flip from false to true later (voices installed/loaded late); re-read it on render. */
+  readonly available: boolean;
   speak(text: string): Promise<void>;
   stop(): void;
+  /** Subscribes to `available` changes; returns an unsubscribe function. */
+  onChange?(cb: () => void): () => void;
 }
 
 export const nullAudio: AudioProvider = {
@@ -11,6 +14,9 @@ export const nullAudio: AudioProvider = {
 };
 
 const POLL_MS = 250;
+/** After an initial "no voice", keep watching this long for voices that load late. */
+export const LATE_VOICE_MS = 60_000;
+const LATE_POLL_MS = 1000;
 
 function waitForVoices(synth: SpeechSynthesis, waitMs: number): Promise<SpeechSynthesisVoice[]> {
   const now = synth.getVoices();
@@ -48,20 +54,31 @@ function pickVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null 
   );
 }
 
+/**
+ * Waits up to `waitMs` for an English voice. If none arrives, resolves unavailable but keeps a
+ * `voiceschanged` listener and a 1 s poll for up to `lateMs`; when a voice turns up the same
+ * provider becomes available in place and `onChange` subscribers are notified.
+ */
 export async function createTtsAudio(
   synth: SpeechSynthesis,
-  waitMs = 2000,
+  waitMs = 5000,
   Utterance: typeof SpeechSynthesisUtterance = globalThis.SpeechSynthesisUtterance,
+  lateMs = LATE_VOICE_MS,
 ): Promise<AudioProvider> {
-  const voice = pickVoice(await waitForVoices(synth, waitMs));
-  if (!voice) return { available: false, speak: async () => {}, stop() {} };
-  return {
-    available: true,
+  let voice = pickVoice(await waitForVoices(synth, waitMs));
+  const listeners = new Set<() => void>();
+
+  const provider: AudioProvider = {
+    get available() {
+      return voice !== null;
+    },
     speak(text) {
+      const v = voice;
+      if (!v) return Promise.resolve();
       synth.cancel();
       return new Promise<void>((resolve) => {
         const u = new Utterance(text);
-        u.voice = voice;
+        u.voice = v;
         u.lang = 'en-US';
         u.rate = 0.85;
         u.pitch = 1;
@@ -78,5 +95,31 @@ export async function createTtsAudio(
     stop() {
       synth.cancel();
     },
+    onChange(cb) {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
   };
+
+  if (!voice) {
+    const hasAdd = typeof synth.addEventListener === 'function';
+    const stopWatching = () => {
+      clearInterval(poll);
+      clearTimeout(deadline);
+      if (hasAdd) synth.removeEventListener('voiceschanged', check);
+      else if (synth.onvoiceschanged === check) synth.onvoiceschanged = null;
+    };
+    const check = () => {
+      const v = pickVoice(synth.getVoices());
+      if (!v) return;
+      voice = v;
+      stopWatching();
+      listeners.forEach((fn) => fn());
+    };
+    if (hasAdd) synth.addEventListener('voiceschanged', check);
+    else synth.onvoiceschanged = check;
+    const poll = setInterval(check, LATE_POLL_MS);
+    const deadline = setTimeout(stopWatching, lateMs);
+  }
+  return provider;
 }

@@ -34,18 +34,22 @@ export function introFor(slot: Slot, content: Content, seen: Set<string>): Intro
 interface Props {
   info: IntroInfo;
   speak: (t: string) => void;
-  onLookup: () => void;
   onDone: () => void;
 }
 
-/** Meet a new word or sentence: big picture, big English, spoken once; "Got it!" moves on. */
-export function Introduce({ info, speak, onLookup, onDone }: Props) {
+const noLookup = () => {};
+
+/**
+ * Meet a new word or sentence: big picture, big English, spoken once; "Got it!" moves on.
+ * Peeking at the Hebrew here is free: first exposure never records a 'hint'.
+ */
+export function Introduce({ info, speak, onDone }: Props) {
   useSpeakOnMount(speak, info.text);
   return (
     <div class="game introduce">
       <div class="game-prompt">
         <span class={info.sentence ? 'intro-sentence' : 'intro-word'}>{info.text}</span>
-        <HintButton speak={() => speak(info.text)} he={info.he} onLookup={onLookup} />
+        <HintButton speak={() => speak(info.text)} he={info.he} onLookup={noLookup} />
       </div>
       <div class="intro-cue">
         <ImageCue cue={info.cue} size={260} src={defaultSrc} />

@@ -79,15 +79,59 @@ describe('createTtsAudio', () => {
     expect((await p).available).toBe(true);
   });
 
-  it('unavailable after waitMs with no voices', async () => {
+  it('unavailable after waitMs with no voices; stops watching after 60 s', async () => {
     const f = makeSynth();
     const p = createTtsAudio(f.synth, 2000, U);
     await vi.advanceTimersByTimeAsync(2000);
     const audio = await p;
     expect(audio.available).toBe(false);
-    expect(f.listeners.size).toBe(0);
     await audio.speak('hello');
     expect(f.raw.speak).not.toHaveBeenCalled();
+    expect(f.listeners.size).toBe(1); // still watching for late voices
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(f.listeners.size).toBe(0);
+    f.setVoices([us]);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(audio.available).toBe(false);
+  });
+
+  it('waits 5 s by default', async () => {
+    const f = makeSynth();
+    let resolved = false;
+    void createTtsAudio(f.synth, undefined, U).then(() => (resolved = true));
+    await vi.advanceTimersByTimeAsync(4900);
+    expect(resolved).toBe(false);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(resolved).toBe(true);
+  });
+
+  it('voices arriving at 10 s (polled) flip available to true and notify', async () => {
+    const f = makeSynth();
+    const p = createTtsAudio(f.synth, 5000, U);
+    await vi.advanceTimersByTimeAsync(5000);
+    const audio = await p;
+    expect(audio.available).toBe(false);
+    const cb = vi.fn();
+    audio.onChange!(cb);
+    await vi.advanceTimersByTimeAsync(5000); // t = 10 s
+    f.setVoices([gb, us]);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(audio.available).toBe(true);
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(f.listeners.size).toBe(0);
+    void audio.speak('cat');
+    expect(f.spoken[0].voice).toBe(us);
+  });
+
+  it('late voices via voiceschanged flip available immediately', async () => {
+    const f = makeSynth();
+    const p = createTtsAudio(f.synth, 5000, U);
+    await vi.advanceTimersByTimeAsync(5000);
+    const audio = await p;
+    await vi.advanceTimersByTimeAsync(5000);
+    f.setVoices([us]);
+    f.fire();
+    expect(audio.available).toBe(true);
   });
 
   it('prefers en-US over en-GB', async () => {

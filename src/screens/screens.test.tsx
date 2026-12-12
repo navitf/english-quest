@@ -6,6 +6,7 @@ import { Reward } from './Reward';
 import { Round } from './Round';
 import { Parent } from './Parent';
 import { ParentGate } from './ParentGate';
+import { LoadError } from './LoadError';
 import { newItem } from '../engine/srs';
 import rawContent from '../content/content.json';
 import type { Content } from '../content/schema';
@@ -142,5 +143,22 @@ describe('Parent', () => {
     for (const t of [he.bucketStrong, he.bucketLearning, he.bucketWeak, he.credit]) expect(html).toContain(t);
     const strong = html.slice(html.indexOf('bucket-strong'), html.indexOf('bucket-learning'));
     expect(strong).toContain('cat');
+  });
+});
+
+describe('LoadError', () => {
+  it('shows the Hebrew load error and a retry button, RTL', () => {
+    const html = render(<LoadError onRetry={() => {}} />);
+    expect(he.loadError).toBe('לא ניתן לטעון את ההתקדמות. נסו שוב או פנו לעזרה.');
+    expect(html).toContain(he.loadError);
+    expect(html).toMatch(new RegExp(`<button[^>]*>${he.retry}</button>`));
+    expect(html).toContain('dir="rtl"');
+  });
+});
+
+describe('Hebrew strings', () => {
+  it('reset confirmation is gender-neutral', () => {
+    expect(he.resetAsk).toBe('למחוק את כל ההתקדמות?');
+    expect(he.resetYes).toBe('כן, למחוק');
   });
 });

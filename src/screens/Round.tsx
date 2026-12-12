@@ -2,9 +2,16 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { AudioProvider } from '../audio/audio-provider';
 import type { Content } from '../content/schema';
 import { seeded } from '../engine/rng';
-import { advance, advanceIntro, isFinished, startRound, type RoundState } from '../engine/round-runner';
+import {
+  advance,
+  advanceIntro,
+  dropLaterSlots,
+  gradeOnceInRound,
+  isFinished,
+  startRound,
+  type RoundState,
+} from '../engine/round-runner';
 import { composeRound, materializeItems } from '../engine/scheduler';
-import { applyResult } from '../engine/srs';
 import { buildTask } from '../engine/task-builder';
 import type { Result } from '../engine/types';
 import { GameView } from '../games/GameView';
@@ -40,8 +47,15 @@ function setup(p: Progress, content: Content, audioAvailable: boolean): Setup {
 /** Plays one round: introduce slots and game tasks in order, saving after every result. */
 export function Round({ progress, setProgress, audio, content, onFinish }: Props) {
   const [init] = useState(() => setup(progress, content, audio.available));
-  const [st, setSt] = useState(init.round);
+  const [st, setStState] = useState(init.round);
+  const stRef = useRef(init.round);
+  const setSt = (s: RoundState) => {
+    stRef.current = s;
+    setStState(s);
+  };
   const latest = useRef(init.progress);
+  const graded = useRef<ReadonlySet<string>>(new Set()); // items whose first graded answer is taken
+  const hinted = useRef(new Set<string>()); // at most one 'hint' per item per round
   const tasks = useRef(new Map<number, Task | IntroInfo>());
   const finished = useRef(false);
   const handled = useRef(-1); // index whose result was already taken (guards double taps)
@@ -69,20 +83,29 @@ export function Round({ progress, setProgress, audio, content, onFinish }: Props
     const p = latest.current;
     const state = p.items[itemId];
     if (!state) return;
-    save({ ...p, items: { ...p.items, [itemId]: applyResult(state, r, Date.now(), p.round) } });
+    const g = gradeOnceInRound(state, r, Date.now(), p.round, graded.current);
+    graded.current = g.graded;
+    if (g.state !== state) save({ ...p, items: { ...p.items, [itemId]: g.state } });
   };
 
   const next = (s: RoundState) => {
-    handled.current = st.index;
+    handled.current = stRef.current.index;
     setSt(s);
     if (isFinished(s)) finish(s);
+  };
+
+  /** Hebrew lookup: recorded once per item per round; the item's later slots this round go away. */
+  const onLookup = (itemId: string) => {
+    if (hinted.current.has(itemId)) return;
+    hinted.current.add(itemId);
+    record(itemId, 'hint');
+    setSt(dropLaterSlots(stRef.current, itemId));
   };
 
   if (isFinished(st)) return <div class="round" />;
 
   const slot = st.slots[st.index];
   const speak = (t: string) => void audio.speak(t);
-  const onLookup = () => record(slot.itemId, 'hint');
   let view = tasks.current.get(st.index);
   if (!view) {
     const seen = seenIds(latest.current);
@@ -104,11 +127,11 @@ export function Round({ progress, setProgress, audio, content, onFinish }: Props
             task={view}
             he={view.he}
             speak={speak}
-            onLookup={onLookup}
+            onLookup={() => onLookup(slot.itemId)}
             onResult={(r) => {
-              if (handled.current === st.index) return;
+              if (handled.current === stRef.current.index) return;
               record(slot.itemId, r);
-              next(advance(st, r));
+              next(advance(stRef.current, r));
             }}
           />
         ) : (
@@ -116,11 +139,10 @@ export function Round({ progress, setProgress, audio, content, onFinish }: Props
             key={st.index}
             info={view}
             speak={speak}
-            onLookup={onLookup}
             onDone={() => {
-              if (handled.current === st.index) return;
+              if (handled.current === stRef.current.index) return;
               record(slot.itemId, 'introduced');
-              next(advanceIntro(st));
+              next(advanceIntro(stRef.current));
             }}
           />
         )}
