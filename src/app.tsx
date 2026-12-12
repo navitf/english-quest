@@ -2,6 +2,12 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { createTtsAudio, nullAudio, type AudioProvider } from './audio/audio-provider';
 import rawContent from './content/content.json';
 import type { Content } from './content/schema';
+import { seeded } from './engine/rng';
+import type { Slot } from './engine/scheduler';
+import { buildTask } from './engine/task-builder';
+import { HearAndTap } from './games/HearAndTap';
+import { PictureMatch } from './games/PictureMatch';
+import { WordMatch } from './games/WordMatch';
 import { Home } from './screens/Home';
 import { Welcome } from './screens/Welcome';
 import { defaultProgress, loadProgress, saveProgress, type Progress } from './storage/progress-store';
@@ -17,7 +23,51 @@ function makeAudio(): Promise<AudioProvider> {
   return createTtsAudio(window.speechSynthesis).catch(() => nullAudio);
 }
 
+/** Dev-only: `?game=picture-match|word-match|hear-and-tap[&item=cat][&mode=0|1|2]` renders one game. */
+const DEV_GAME = import.meta.env.DEV && typeof location !== 'undefined' ? new URLSearchParams(location.search).get('game') : null;
+
+function DevGame({ game }: { game: string }) {
+  const params = new URLSearchParams(location.search);
+  const [audio, setAudio] = useState<AudioProvider>(nullAudio);
+  const [seed, setSeed] = useState(1);
+  useEffect(() => {
+    makeAudio().then(setAudio);
+  }, []);
+
+  const mode = Number(params.get('mode') ?? seed % 3) as Slot['mode'];
+  const slot: Slot = { itemId: params.get('item') ?? 'cat', kind: 'word', mode, game: game as Slot['game'], introduce: false };
+  const seen = new Set(content.levels[0].words.map((w) => w.id));
+  const task = buildTask(slot, content, seen, seeded(seed));
+  const props = {
+    speak: (t: string) => {
+      console.log('[dev] speak', t);
+      void audio.speak(t);
+    },
+    he: task.he,
+    onLookup: () => console.log('[dev] hint lookup'),
+    onResult: (r: 'correct' | 'wrong') => {
+      console.log('[dev] result', r);
+      setSeed((s) => s + 1);
+    },
+  };
+  switch (task.game) {
+    case 'picture-match':
+      return <PictureMatch key={seed} {...props} task={task} />;
+    case 'word-match':
+      return <WordMatch key={seed} {...props} task={task} />;
+    case 'hear-and-tap':
+      return <HearAndTap key={seed} {...props} task={task} />;
+    default:
+      return <div>no dev view for {task.game}</div>;
+  }
+}
+
 export function App() {
+  if (DEV_GAME) return <DevGame game={DEV_GAME} />;
+  return <MainApp />;
+}
+
+function MainApp() {
   const [screen, setScreen] = useState<Screen>('loading');
   const [progress, setProgressState] = useState<Progress | null>(null);
   const [audio, setAudio] = useState<AudioProvider>(nullAudio);

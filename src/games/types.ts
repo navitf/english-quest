@@ -31,4 +31,6 @@ export interface GameProps {
   onResult: (r: 'correct' | 'wrong') => void;
   speak: (t: string) => void;
   he: string;
+  /** Called when the child opens the Hebrew hint bubble (long-press), so the round can record a 'hint'. */
+  onLookup?: () => void;
 }
