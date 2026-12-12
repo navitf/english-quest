@@ -80,4 +80,68 @@ describe('sentencesFor', () => {
     expect(ids.has('apple')).toBe(false);
     expect(ids.has('cat')).toBe(true);
   });
+
+  describe('verbs and people (levels 4-7)', () => {
+    const word = (id: string) => c.levels.flatMap((l) => l.words).find((w) => w.id === id)!;
+    const cases: [string, string, string][] = [
+      ['p4-he-she-likes', 'The girl likes cats.', 'הילדה אוהבת חתולים'],
+      ['p4-he-she-likes', 'The boy likes apples.', 'הילד אוהב תפוחים'],
+      ['p5-can', 'The dog can run.', 'הכלב יכול לרוץ'],
+      ['p5-can', 'The cow can swim.', 'הפרה יכולה לשחות'],
+      ['p6-is-ing', 'The cat is running.', 'החתול רץ'],
+      ['p6-is-ing', 'The girl is dancing.', 'הילדה רוקדת'],
+      ['p7-yesterday', 'Yesterday the boy walked.', 'אתמול הילד הלך'],
+      ['p7-yesterday', 'Yesterday the grandma cooked.', 'אתמול הסבתא בישלה'],
+    ];
+    for (const [id, text, he] of cases) {
+      it(`${text} / ${he}`, () => {
+        const s = find(id, text)!;
+        expect(s, text).toBeDefined();
+        expect(s.he).toBe(he);
+      });
+    }
+    it('subject comes first in wordIds; en tiles carry the verb form', () => {
+      const s = find('p6-is-ing', 'The girl is dancing.')!;
+      expect(s.wordIds).toEqual(['girl', 'dance']);
+      expect(s.en).toEqual(['The', 'girl', 'is', 'dancing']);
+      const y = find('p7-yesterday', 'Yesterday the boy walked.')!;
+      expect(y.en).toEqual(['Yesterday', 'the', 'boy', 'walked']);
+      expect(y.wordIds).toEqual(['boy', 'walk']);
+    });
+    it('p7 never uses a level-5 verb (no enEd)', () => {
+      const xs = all('p7-yesterday');
+      expect(xs.length).toBeGreaterThan(0);
+      for (const s of xs) expect(word(s.wordIds[1]).enEd, s.text).toBeTruthy();
+      expect(xs.some((s) => s.wordIds.includes('run'))).toBe(false);
+    });
+    it('p4 never puts a person in the NOUN slot', () => {
+      const xs = all('p4-he-she-likes');
+      expect(xs.length).toBeGreaterThan(0);
+      for (const s of xs) {
+        expect(word(s.wordIds[0]).tags, s.text).toContain('person');
+        expect(word(s.wordIds[1]).tags ?? [], s.text).not.toContain('person');
+      }
+    });
+    it('p5 never uses a food noun as subject; subjects are animate', () => {
+      const xs = all('p5-can');
+      expect(xs.length).toBeGreaterThan(0);
+      for (const s of xs) {
+        expect(word(s.wordIds[0]).level, s.text).not.toBe(3);
+        expect(word(s.wordIds[0]).tags, s.text).toContain('animate');
+      }
+      expect(xs.some((s) => s.wordIds[0] === 'apple')).toBe(false);
+    });
+    it('cue image is the verb image for verb sentences, the noun image otherwise', () => {
+      for (const id of ['p5-can', 'p6-is-ing', 'p7-yesterday'])
+        for (const s of all(id)) expect(s.cue.image, s.text).toBe(word(s.wordIds[1]).image);
+      const p4 = find('p4-he-she-likes', 'The girl likes cats.')!;
+      expect(p4.cue.image).toBe(word('cat').image);
+      expect(p4.cue.count).toBe(3);
+    });
+    it('slots only fill from words at level <= maxLevel', () => {
+      expect(sentencesFor(pat('p4-he-she-likes'), c, 3)).toEqual([]);
+      expect(sentencesFor(pat('p7-yesterday'), c, 5)).toEqual([]);
+      expect(sentencesFor(pat('p7-yesterday'), c, 6).length).toBeGreaterThan(0);
+    });
+  });
 });

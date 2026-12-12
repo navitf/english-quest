@@ -1,0 +1,142 @@
+{
+  "level": 7,
+  "name": "Yesterday",
+  "games": [
+    "picture-match",
+    "word-match",
+    "hear-and-tap",
+    "build-sentence",
+    "balloon-hangman"
+  ],
+  "words": [
+    {
+      "id": "sun",
+      "en": "sun",
+      "he": "שמש",
+      "pos": "noun",
+      "gender": "f",
+      "countable": false,
+      "image": "emoji:2600",
+      "level": 7
+    },
+    {
+      "id": "moon",
+      "en": "moon",
+      "he": "ירח",
+      "pos": "noun",
+      "gender": "m",
+      "countable": false,
+      "image": "emoji:1f319",
+      "level": 7
+    },
+    {
+      "id": "star",
+      "en": "star",
+      "he": "כוכב",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "כוכבים",
+      "image": "emoji:2b50",
+      "level": 7
+    },
+    {
+      "id": "tree",
+      "en": "tree",
+      "he": "עץ",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "עצים",
+      "image": "emoji:1f333",
+      "level": 7
+    },
+    {
+      "id": "flower",
+      "en": "flower",
+      "he": "פרח",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "פרחים",
+      "image": "emoji:1f338",
+      "level": 7
+    },
+    {
+      "id": "rain",
+      "en": "rain",
+      "he": "גשם",
+      "pos": "noun",
+      "gender": "m",
+      "countable": false,
+      "image": "emoji:1f327",
+      "level": 7
+    },
+    {
+      "id": "snow",
+      "en": "snow",
+      "he": "שלג",
+      "pos": "noun",
+      "gender": "m",
+      "countable": false,
+      "image": "emoji:2744",
+      "level": 7
+    },
+    {
+      "id": "mountain",
+      "en": "mountain",
+      "he": "הר",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "הרים",
+      "image": "emoji:26f0",
+      "level": 7
+    },
+    {
+      "id": "sea",
+      "en": "sea",
+      "he": "ים",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "ימים",
+      "image": "emoji:1f30a",
+      "level": 7
+    },
+    {
+      "id": "house",
+      "en": "house",
+      "he": "בית",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "בתים",
+      "image": "emoji:1f3e0",
+      "level": 7
+    }
+  ],
+  "patterns": [
+    {
+      "id": "p7-yesterday",
+      "name": "Yesterday … -ed",
+      "level": 7,
+      "templates": [
+        {
+          "en": [
+            "Yesterday",
+            "the",
+            "{SUBJ}",
+            "{VERB+ed}"
+          ],
+          "he": "אתמול ה{SUBJ} {VERB.past}",
+          "slots": {
+            "SUBJ": {
+              "pos": "noun",
+              "tag": "animate"
+            },
+            "VERB": {
+              "pos": "verb",
+              "requires": "enEd"
+            }
+          }
+        }
+      ],
+      "heExplain": "ed בסוף הפועל = עבר. yesterday = אתמול: Yesterday the boy walked = אתמול הילד הלך"
+    }
+  ]
+}

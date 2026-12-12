@@ -1,0 +1,191 @@
+{
+  "level": 6,
+  "name": "Right now",
+  "games": [
+    "picture-match",
+    "word-match",
+    "hear-and-tap",
+    "build-sentence",
+    "balloon-hangman"
+  ],
+  "words": [
+    {
+      "id": "walk",
+      "en": "walk",
+      "enS": "walks",
+      "enIng": "walking",
+      "enEd": "walked",
+      "he": "הולך",
+      "heF": "הולכת",
+      "heInf": "ללכת",
+      "hePast": "הלך",
+      "hePastF": "הלכה",
+      "pos": "verb",
+      "image": "emoji:1f6b6",
+      "level": 6
+    },
+    {
+      "id": "talk",
+      "en": "talk",
+      "enS": "talks",
+      "enIng": "talking",
+      "enEd": "talked",
+      "he": "מדבר",
+      "heF": "מדברת",
+      "heInf": "לדבר",
+      "hePast": "דיבר",
+      "hePastF": "דיברה",
+      "pos": "verb",
+      "image": "emoji:1f5e3",
+      "level": 6
+    },
+    {
+      "id": "cook",
+      "en": "cook",
+      "enS": "cooks",
+      "enIng": "cooking",
+      "enEd": "cooked",
+      "he": "מבשל",
+      "heF": "מבשלת",
+      "heInf": "לבשל",
+      "hePast": "בישל",
+      "hePastF": "בישלה",
+      "pos": "verb",
+      "image": "emoji:1f373",
+      "level": 6
+    },
+    {
+      "id": "paint",
+      "en": "paint",
+      "enS": "paints",
+      "enIng": "painting",
+      "enEd": "painted",
+      "he": "מצייר",
+      "heF": "מציירת",
+      "heInf": "לצייר",
+      "hePast": "צייר",
+      "hePastF": "ציירה",
+      "pos": "verb",
+      "image": "emoji:1f3a8",
+      "level": 6
+    },
+    {
+      "id": "play",
+      "en": "play",
+      "enS": "plays",
+      "enIng": "playing",
+      "enEd": "played",
+      "he": "משחק",
+      "heF": "משחקת",
+      "heInf": "לשחק",
+      "hePast": "שיחק",
+      "hePastF": "שיחקה",
+      "pos": "verb",
+      "image": "emoji:1f3ae",
+      "level": 6
+    },
+    {
+      "id": "wash",
+      "en": "wash",
+      "enS": "washes",
+      "enIng": "washing",
+      "enEd": "washed",
+      "he": "רוחץ",
+      "heF": "רוחצת",
+      "heInf": "לרחוץ",
+      "hePast": "רחץ",
+      "hePastF": "רחצה",
+      "pos": "verb",
+      "image": "emoji:1f9fc",
+      "level": 6
+    },
+    {
+      "id": "look",
+      "en": "look",
+      "enS": "looks",
+      "enIng": "looking",
+      "enEd": "looked",
+      "he": "מסתכל",
+      "heF": "מסתכלת",
+      "heInf": "להסתכל",
+      "hePast": "הסתכל",
+      "hePastF": "הסתכלה",
+      "pos": "verb",
+      "image": "emoji:1f440",
+      "level": 6
+    },
+    {
+      "id": "help",
+      "en": "help",
+      "enS": "helps",
+      "enIng": "helping",
+      "enEd": "helped",
+      "he": "עוזר",
+      "heF": "עוזרת",
+      "heInf": "לעזור",
+      "hePast": "עזר",
+      "hePastF": "עזרה",
+      "pos": "verb",
+      "image": "emoji:1f91d",
+      "level": 6
+    },
+    {
+      "id": "laugh",
+      "en": "laugh",
+      "enS": "laughs",
+      "enIng": "laughing",
+      "enEd": "laughed",
+      "he": "צוחק",
+      "heF": "צוחקת",
+      "heInf": "לצחוק",
+      "hePast": "צחק",
+      "hePastF": "צחקה",
+      "pos": "verb",
+      "image": "emoji:1f602",
+      "level": 6
+    },
+    {
+      "id": "smile",
+      "en": "smile",
+      "enS": "smiles",
+      "enIng": "smiling",
+      "enEd": "smiled",
+      "he": "מחייך",
+      "heF": "מחייכת",
+      "heInf": "לחייך",
+      "hePast": "חייך",
+      "hePastF": "חייכה",
+      "pos": "verb",
+      "image": "emoji:1f60a",
+      "level": 6
+    }
+  ],
+  "patterns": [
+    {
+      "id": "p6-is-ing",
+      "name": "is …ing",
+      "level": 6,
+      "templates": [
+        {
+          "en": [
+            "The",
+            "{SUBJ}",
+            "is",
+            "{VERB+ing}"
+          ],
+          "he": "ה{SUBJ} {VERB}",
+          "slots": {
+            "SUBJ": {
+              "pos": "noun",
+              "tag": "animate"
+            },
+            "VERB": {
+              "pos": "verb"
+            }
+          }
+        }
+      ],
+      "heExplain": "is + ing = קורה עכשיו: The cat is running = החתול רץ (עכשיו)"
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "level": 5,
+  "name": "Can do!",
+  "games": [
+    "picture-match",
+    "word-match",
+    "hear-and-tap",
+    "build-sentence",
+    "balloon-hangman"
+  ],
+  "words": [
+    {
+      "id": "run",
+      "en": "run",
+      "enS": "runs",
+      "enIng": "running",
+      "he": "רץ",
+      "heF": "רצה",
+      "heInf": "לרוץ",
+      "pos": "verb",
+      "image": "emoji:1f3c3",
+      "level": 5
+    },
+    {
+      "id": "swim",
+      "en": "swim",
+      "enS": "swims",
+      "enIng": "swimming",
+      "he": "שוחה",
+      "heF": "שוחה",
+      "heInf": "לשחות",
+      "pos": "verb",
+      "image": "emoji:1f3ca",
+      "level": 5
+    },
+    {
+      "id": "eat",
+      "en": "eat",
+      "enS": "eats",
+      "enIng": "eating",
+      "he": "אוכל",
+      "heF": "אוכלת",
+      "heInf": "לאכול",
+      "pos": "verb",
+      "image": "emoji:1f37d",
+      "level": 5
+    },
+    {
+      "id": "drink",
+      "en": "drink",
+      "enS": "drinks",
+      "enIng": "drinking",
+      "he": "שותה",
+      "heF": "שותה",
+      "heInf": "לשתות",
+      "pos": "verb",
+      "image": "emoji:1f964",
+      "level": 5
+    },
+    {
+      "id": "sleep",
+      "en": "sleep",
+      "enS": "sleeps",
+      "enIng": "sleeping",
+      "he": "ישן",
+      "heF": "ישנה",
+      "heInf": "לישון",
+      "pos": "verb",
+      "image": "emoji:1f634",
+      "level": 5
+    },
+    {
+      "id": "read",
+      "en": "read",
+      "enS": "reads",
+      "enIng": "reading",
+      "he": "קורא",
+      "heF": "קוראת",
+      "heInf": "לקרוא",
+      "pos": "verb",
+      "image": "emoji:1f4d6",
+      "level": 5
+    },
+    {
+      "id": "sing",
+      "en": "sing",
+      "enS": "sings",
+      "enIng": "singing",
+      "he": "שר",
+      "heF": "שרה",
+      "heInf": "לשיר",
+      "pos": "verb",
+      "image": "emoji:1f3a4",
+      "level": 5
+    },
+    {
+      "id": "dance",
+      "en": "dance",
+      "enS": "dances",
+      "enIng": "dancing",
+      "he": "רוקד",
+      "heF": "רוקדת",
+      "heInf": "לרקוד",
+      "pos": "verb",
+      "image": "emoji:1f483",
+      "level": 5
+    },
+    {
+      "id": "jump",
+      "en": "jump",
+      "enS": "jumps",
+      "enIng": "jumping",
+      "he": "קופץ",
+      "heF": "קופצת",
+      "heInf": "לקפוץ",
+      "pos": "verb",
+      "image": "emoji:1f938",
+      "level": 5
+    },
+    {
+      "id": "climb",
+      "en": "climb",
+      "enS": "climbs",
+      "enIng": "climbing",
+      "he": "מטפס",
+      "heF": "מטפסת",
+      "heInf": "לטפס",
+      "pos": "verb",
+      "image": "emoji:1f9d7",
+      "level": 5
+    }
+  ],
+  "patterns": [
+    {
+      "id": "p5-can",
+      "name": "can + verb",
+      "level": 5,
+      "templates": [
+        {
+          "en": [
+            "The",
+            "{SUBJ}",
+            "can",
+            "{VERB}"
+          ],
+          "he": "ה{SUBJ} {SUBJ:יכול|יכולה} {VERB.inf}",
+          "slots": {
+            "SUBJ": {
+              "pos": "noun",
+              "tag": "animate"
+            },
+            "VERB": {
+              "pos": "verb"
+            }
+          }
+        }
+      ],
+      "heExplain": "can = יכול / יכולה. אחרי can הפועל נשאר בצורת הבסיס: The dog can run = הכלב יכול לרוץ"
+    }
+  ]
+}

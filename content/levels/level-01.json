@@ -16,6 +16,9 @@
       "pos": "noun",
       "gender": "m",
       "hePlural": "חתולים",
+      "tags": [
+        "animate"
+      ],
       "image": "emoji:1f408",
       "level": 1
     },
@@ -26,6 +29,9 @@
       "pos": "noun",
       "gender": "m",
       "hePlural": "כלבים",
+      "tags": [
+        "animate"
+      ],
       "image": "emoji:1f415",
       "level": 1
     },
@@ -36,6 +42,9 @@
       "pos": "noun",
       "gender": "f",
       "hePlural": "ציפורים",
+      "tags": [
+        "animate"
+      ],
       "image": "emoji:1f426",
       "level": 1
     },
@@ -47,6 +56,9 @@
       "gender": "m",
       "hePlural": "דגים",
       "plural": "fish",
+      "tags": [
+        "animate"
+      ],
       "image": "emoji:1f41f",
       "level": 1
     },
@@ -57,6 +69,9 @@
       "pos": "noun",
       "gender": "f",
       "hePlural": "פרות",
+      "tags": [
+        "animate"
+      ],
       "image": "emoji:1f404",
       "level": 1
     },
@@ -67,6 +82,9 @@
       "pos": "noun",
       "gender": "m",
       "hePlural": "סוסים",
+      "tags": [
+        "animate"
+      ],
       "image": "emoji:1f40e",
       "level": 1
     },
@@ -77,6 +95,9 @@
       "pos": "noun",
       "gender": "m",
       "hePlural": "חזירים",
+      "tags": [
+        "animate"
+      ],
       "image": "emoji:1f416",
       "level": 1
     },
@@ -87,6 +108,9 @@
       "pos": "noun",
       "gender": "m",
       "hePlural": "ברווזים",
+      "tags": [
+        "animate"
+      ],
       "image": "emoji:1f986",
       "level": 1
     },
@@ -97,6 +121,9 @@
       "pos": "noun",
       "gender": "m",
       "hePlural": "ארנבים",
+      "tags": [
+        "animate"
+      ],
       "image": "emoji:1f407",
       "level": 1
     },
@@ -107,6 +134,9 @@
       "pos": "noun",
       "gender": "f",
       "hePlural": "צפרדעים",
+      "tags": [
+        "animate"
+      ],
       "image": "emoji:1f438",
       "level": 1
     }

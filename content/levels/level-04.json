@@ -1,0 +1,182 @@
+{
+  "level": 4,
+  "name": "People",
+  "games": [
+    "picture-match",
+    "word-match",
+    "hear-and-tap",
+    "build-sentence",
+    "balloon-hangman"
+  ],
+  "words": [
+    {
+      "id": "mom",
+      "en": "mom",
+      "he": "אמא",
+      "pos": "noun",
+      "gender": "f",
+      "hePlural": "אמהות",
+      "tags": [
+        "animate",
+        "person"
+      ],
+      "image": "emoji:1f469",
+      "level": 4
+    },
+    {
+      "id": "dad",
+      "en": "dad",
+      "he": "אבא",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "אבות",
+      "tags": [
+        "animate",
+        "person"
+      ],
+      "image": "emoji:1f468",
+      "level": 4
+    },
+    {
+      "id": "grandma",
+      "en": "grandma",
+      "he": "סבתא",
+      "pos": "noun",
+      "gender": "f",
+      "hePlural": "סבתות",
+      "tags": [
+        "animate",
+        "person"
+      ],
+      "image": "emoji:1f475",
+      "level": 4
+    },
+    {
+      "id": "grandpa",
+      "en": "grandpa",
+      "he": "סבא",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "סבים",
+      "tags": [
+        "animate",
+        "person"
+      ],
+      "image": "emoji:1f474",
+      "level": 4
+    },
+    {
+      "id": "girl",
+      "en": "girl",
+      "he": "ילדה",
+      "pos": "noun",
+      "gender": "f",
+      "hePlural": "ילדות",
+      "tags": [
+        "animate",
+        "person"
+      ],
+      "image": "emoji:1f467",
+      "level": 4
+    },
+    {
+      "id": "boy",
+      "en": "boy",
+      "he": "ילד",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "ילדים",
+      "tags": [
+        "animate",
+        "person"
+      ],
+      "image": "emoji:1f466",
+      "level": 4
+    },
+    {
+      "id": "baby",
+      "en": "baby",
+      "he": "תינוק",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "תינוקות",
+      "tags": [
+        "animate",
+        "person"
+      ],
+      "image": "emoji:1f476",
+      "level": 4
+    },
+    {
+      "id": "friend",
+      "en": "friend",
+      "he": "חבר",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "חברים",
+      "tags": [
+        "animate",
+        "person"
+      ],
+      "image": "emoji:1f9d1",
+      "level": 4
+    },
+    {
+      "id": "teacher",
+      "en": "teacher",
+      "he": "מורה",
+      "pos": "noun",
+      "gender": "f",
+      "hePlural": "מורות",
+      "tags": [
+        "animate",
+        "person"
+      ],
+      "image": "emoji:1f9d1-200d-1f3eb",
+      "level": 4
+    },
+    {
+      "id": "doctor",
+      "en": "doctor",
+      "he": "רופא",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "רופאים",
+      "tags": [
+        "animate",
+        "person"
+      ],
+      "image": "emoji:1f9d1-200d-2695-fe0f",
+      "level": 4
+    }
+  ],
+  "patterns": [
+    {
+      "id": "p4-he-she-likes",
+      "name": "He / she likes …",
+      "level": 4,
+      "templates": [
+        {
+          "en": [
+            "The",
+            "{SUBJ}",
+            "likes",
+            "{NOUN+s}"
+          ],
+          "he": "ה{SUBJ} {SUBJ:אוהב|אוהבת} {NOUN+s}",
+          "slots": {
+            "SUBJ": {
+              "pos": "noun",
+              "tag": "person"
+            },
+            "NOUN": {
+              "pos": "noun",
+              "excludeTag": "person"
+            }
+          }
+        }
+      ],
+      "heExplain": "אחרי he / she / it מוסיפים s לפועל: The girl likes cats = הילדה אוהבת חתולים"
+    }
+  ]
+}

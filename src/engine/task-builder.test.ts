@@ -130,4 +130,45 @@ describe('buildTask', () => {
     if (t.game !== 'hear-and-tap') throw new Error();
     expect(t.sentence).toBe('Tap the apple.');
   });
+
+  it('hear-and-tap for a verb: "Who is …ing?", one correct object (the verb image), verb distractors', () => {
+    const words = c.levels.flatMap((l) => l.words);
+    const verbImages = new Set(words.filter((w) => w.pos === 'verb').map((w) => w.image));
+    for (let s = 0; s < 30; s++) {
+      for (const id of ['run', 'dance', 'walk']) {
+        const verb = words.find((w) => w.id === id)!;
+        const t = buildTask(slot({ itemId: id, game: 'hear-and-tap', mode: (s % 3) as 0 | 1 | 2 }), c, seen, seeded(s), true);
+        if (t.game !== 'hear-and-tap') throw new Error();
+        expect(t.sentence).toBe(`Who is ${verb.enIng}?`);
+        expect(t.speak).toBe(t.sentence);
+        expect(t.he).toBe(`מי ${verb.he}?`);
+        expect(t.objects.filter((o) => o.correct)).toHaveLength(1);
+        expect(t.objects.find((o) => o.correct)!.cue.image).toBe(verb.image);
+        expect(t.objects.length).toBeGreaterThanOrEqual(4);
+        expect(t.objects.length).toBeLessThanOrEqual(6);
+        for (const o of t.objects) expect(verbImages.has(o.cue.image)).toBe(true);
+        expect(new Set(t.objects.map((o) => o.cue.image)).size).toBe(t.objects.length);
+      }
+    }
+  });
+  it('picture-match and hangman work on verbs (base form)', () => {
+    const t = buildTask(slot({ itemId: 'swim', mode: 1 }), c, seen, seeded(3), true);
+    if (t.game !== 'picture-match') throw new Error();
+    expect(t.word.en).toBe('swim');
+    expect(t.choices).toHaveLength(4);
+    expect(t.choices.filter((x) => x.image === t.word.image)).toHaveLength(1);
+    const h = buildTask(slot({ itemId: 'spell:climb', kind: 'spelling', game: 'balloon-hangman' }), c, seen, seeded(1), true);
+    if (h.game !== 'balloon-hangman') throw new Error();
+    expect(h.word.en).toBe('climb');
+  });
+  it('build-sentence works for the verb patterns', () => {
+    for (const id of ['p4-he-she-likes', 'p5-can', 'p6-is-ing', 'p7-yesterday']) {
+      for (let s = 0; s < 10; s++) {
+        const t = buildTask(slot({ itemId: id, kind: 'pattern', game: 'build-sentence' }), c, seen, seeded(s), true);
+        if (t.game !== 'build-sentence') throw new Error();
+        expect([...t.tiles].sort()).toEqual([...t.sentence.en].sort());
+        expect(t.tiles).not.toEqual(t.sentence.en);
+      }
+    }
+  });
 });
