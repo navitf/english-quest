@@ -44,4 +44,21 @@ describe('ImageCue', () => {
     expect(text).toBe('3');
     expect(out).toContain('class="cal-card"');
   });
+  it('badges render as small nested cues at the bottom-right of the main picture (max two)', () => {
+    const out = render(h(ImageCue, { cue: { image: 'emoji:1f408', badges: ['emoji:1f3c3', 'cal:2', 'emoji:1f34e'] }, size: 100, src }));
+    expect(out).toContain('class="cue-badges"');
+    expect(out.match(/class="cue-badge"/g)).toHaveLength(2);
+    expect(out).toContain('src="/img/1f408.svg"');
+    expect(out).toContain('src="/img/1f3c3.svg"');
+    expect(out).toContain('class="cal-card"');
+    expect(out).not.toContain('1f34e');
+    // badges are ~35% of the main picture
+    expect(out).toContain('width:35px');
+    expect(out).toMatch(/position:\s*absolute/);
+    expect(out).toMatch(/right:\s*0/);
+    expect(out).toMatch(/bottom:\s*0/);
+  });
+  it('no badges: no badge wrapper', () => {
+    expect(html({ image: 'emoji:1f408' })).not.toContain('cue-badge');
+  });
 });

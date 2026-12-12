@@ -127,6 +127,7 @@ export function Round({ progress, setProgress, audio, content, onFinish }: Props
             task={view}
             he={view.he}
             speak={speak}
+            companionKind={progress.companion?.kind}
             onLookup={() => onLookup(slot.itemId)}
             onResult={(r) => {
               if (handled.current === stRef.current.index) return;

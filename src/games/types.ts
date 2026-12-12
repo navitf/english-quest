@@ -1,6 +1,9 @@
 import type { Word } from '../content/schema';
 import type { Sentence } from '../engine/sentences';
 import type { Cue, Mode } from '../engine/types';
+import type { Progress } from '../storage/progress-store';
+
+export type CompanionKind = NonNullable<Progress['companion']>['kind'];
 
 export type Task =
   | { game: 'picture-match'; itemId: string; word: Word; choices: Cue[]; answer: number; speak: string; he: string }
@@ -37,7 +40,19 @@ export type Task =
       mode: Mode;
     }
   | { game: 'balloon-hangman'; itemId: string; word: Word; cue: Cue; maxMisses: 6; he: string }
-  | { game: 'unscramble'; itemId: string; word: Word; cue: Cue; letters: string[]; he: string };
+  | { game: 'unscramble'; itemId: string; word: Word; cue: Cue; letters: string[]; he: string }
+  | {
+      game: 'feed';
+      itemId: string;
+      word: Word;
+      /** Four floating items, exactly one correct. */
+      items: { cue: Cue; correct: boolean }[];
+      /** The spoken (never written) sentence: "I want the red apple!". */
+      speak: string;
+      /** What is spoken when the right item glows after a wrong tap: "red apple". */
+      answerText: string;
+      he: string;
+    };
 
 export interface GameProps {
   task: Task;
@@ -47,4 +62,6 @@ export interface GameProps {
   he: string;
   /** Called when the child opens the Hebrew hint bubble (long-press), so the round can record a 'hint'. */
   onLookup?: () => void;
+  /** The child's companion (set by Round); games that show it fall back to the cat. */
+  companionKind?: CompanionKind;
 }

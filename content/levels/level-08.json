@@ -8,7 +8,7 @@
     "build-sentence",
     "sentence-pick",
     "balloon-hangman",
-    "unscramble"
+    "unscramble", "feed"
   ],
   "mixWith": [
     5,

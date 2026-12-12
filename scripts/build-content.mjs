@@ -7,7 +7,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const levelsDir = join(root, 'content', 'levels');
 const outFile = join(root, 'src', 'content', 'content.json');
 
-const GAMES = ['picture-match', 'word-match', 'hear-and-tap', 'build-sentence', 'sentence-pick', 'balloon-hangman', 'unscramble'];
+const GAMES = ['picture-match', 'word-match', 'hear-and-tap', 'build-sentence', 'sentence-pick', 'balloon-hangman', 'unscramble', 'feed'];
 const POS = ['noun', 'adj', 'verb'];
 const TAGS = ['animate', 'person', 'day', 'place', 'time'];
 const PREPS = ['in', 'on'];

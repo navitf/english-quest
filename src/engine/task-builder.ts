@@ -293,6 +293,80 @@ function unscramble(slot: Slot, content: Content, rnd: Rnd): Task {
   return { game: 'unscramble', itemId: slot.itemId, word, cue: { image: word.image }, letters, he: wordGloss(word) };
 }
 
+/** Nouns the companion can be fed: not people, days, times of day or places. */
+const NOT_FEEDABLE = ['person', 'day', 'time', 'place'];
+export const feedable = (w: Word) => w.pos === 'noun' && !w.tags?.some((t) => NOT_FEEDABLE.includes(t));
+
+/** Shuffled; words she has seen first, then the rest (filler only — never a correct answer). */
+function seenFirst(ws: Word[], seen: Set<string>, rnd: Rnd): Word[] {
+  const xs = shuffle(ws, rnd);
+  return [...xs.filter((w) => seen.has(w.id)), ...xs.filter((w) => !seen.has(w.id))];
+}
+
+/** Filler words for `word`: passing `keep`, level <= the word's; seen first, same level before lower. */
+function fillers(word: Word, content: Content, seen: Set<string>, rnd: Rnd, keep: (w: Word) => boolean): Word[] {
+  const pool = allWords(content).filter((w) => w.id !== word.id && w.image !== word.image && w.level <= word.level && keep(w));
+  const ordered = seenFirst(pool, seen, rnd);
+  const rank = (w: Word) => (seen.has(w.id) ? 0 : 2) + (w.level === word.level ? 0 : 1);
+  return ordered.map((w, i) => ({ w, i })).sort((a, b) => rank(a.w) - rank(b.w) || a.i - b.i).map((x) => x.w);
+}
+
+const FEED_ITEMS = 4;
+
+/**
+ * "Feed the companion": "I want the red apple!" (spoken only). A level >= 2 tintable noun takes a
+ * seen colour; the other three items are filler nouns (tinted too when the target is).
+ */
+function feed(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task {
+  const noun = findWord(content, slot.itemId);
+  const adjs = allWords(content).filter((w) => w.pos === 'adj' && w.level <= 2 && seen.has(w.id) && !UNTINTABLE.has(w.image));
+  const nOthers = FEED_ITEMS - 1;
+
+  if (noun.level >= 2 && adjs.length > 0 && tintable(noun)) {
+    const adj = adjs[Math.floor(rnd() * adjs.length)];
+    const pick = () => adjs[Math.floor(rnd() * adjs.length)];
+    const others = fillers(noun, content, seen, rnd, (w) => feedable(w) && tintable(w));
+    const pairs: { n: Word; a: Word }[] = [];
+    const has = (n: Word, a: Word) => (n.id === noun.id && a.id === adj.id) || pairs.some((p) => p.n.id === n.id && p.a.id === a.id);
+    // Different nouns first (any colour), then the same noun in another colour, then any other pair.
+    for (const n of others) if (pairs.length < nOthers) pairs.push({ n, a: pick() });
+    for (const a of shuffle(adjs, rnd)) if (pairs.length < nOthers && !has(noun, a)) pairs.push({ n: noun, a });
+    for (const n of others) for (const a of adjs) if (pairs.length < nOthers && !has(n, a)) pairs.push({ n, a });
+    const items = shuffle(
+      [
+        { cue: { image: noun.image, tint: tintOf(adj) } as Cue, correct: true },
+        ...pairs.map(({ n, a }) => ({ cue: { image: n.image, tint: tintOf(a) } as Cue, correct: false })),
+      ],
+      rnd,
+    );
+    const adjHe = noun.gender === 'f' ? (adj.heF ?? adj.he) : adj.he;
+    return {
+      game: 'feed',
+      itemId: slot.itemId,
+      word: noun,
+      items,
+      speak: `I want the ${adj.en} ${noun.en}!`,
+      answerText: `${adj.en} ${noun.en}`,
+      he: `אני רוצה את ה${noun.he} ה${adjHe}!`,
+    };
+  }
+
+  const others = fillers(noun, content, seen, rnd, feedable).slice(0, nOthers);
+  const items = shuffle(
+    [noun, ...others].map((w) => ({ cue: { image: w.image } as Cue, correct: w.id === noun.id })),
+    rnd,
+  );
+  return {
+    game: 'feed',
+    itemId: slot.itemId,
+    word: noun,
+    items,
+    speak: `I want the ${noun.en}!`,
+    answerText: noun.en,
+    he: `אני רוצה את ה${noun.he}!`,
+  };
+}
+
 export function buildTask(
   slot: Slot,
   content: Content,
@@ -315,5 +389,7 @@ export function buildTask(
       return hangman(slot, content);
     case 'unscramble':
       return unscramble(slot, content, rnd);
+    case 'feed':
+      return feed(slot, content, seen, rnd);
   }
 }

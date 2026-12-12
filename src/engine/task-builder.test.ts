@@ -426,4 +426,95 @@ describe('buildTask', () => {
       }
     }
   });
+
+  describe('feed', () => {
+    const words = c.levels.flatMap((l) => l.words);
+    const byId = new Map(words.map((w) => [w.id, w]));
+    const feedTask = (itemId: string, sd: number, seenSet: Set<string> = seen, mode: 0 | 1 | 2 = 1) => {
+      const t = buildTask(slot({ itemId, game: 'feed', mode }), c, seenSet, seeded(sd), true);
+      if (t.game !== 'feed') throw new Error(t.game);
+      return t;
+    };
+    const FEEDABLE = (id: string) => {
+      const w = byId.get(id)!;
+      return w.pos === 'noun' && !w.tags?.some((t) => ['person', 'day', 'time', 'place'].includes(t));
+    };
+
+    it('level-1 noun: "I want the cat!" with 4 items, exactly one correct (the cat), no tints', () => {
+      for (let sd = 0; sd < 20; sd++) {
+        const t = feedTask('cat', sd);
+        expect(t.speak).toBe('I want the cat!');
+        expect(t.he).toBe('אני רוצה את החתול!');
+        expect(t.answerText).toBe('cat');
+        expect(t.items).toHaveLength(4);
+        expect(t.items.filter((o) => o.correct)).toHaveLength(1);
+        expect(t.items.find((o) => o.correct)!.cue.image).toBe(byId.get('cat')!.image);
+        for (const o of t.items) expect(o.cue.tint).toBeUndefined();
+        expect(new Set(t.items.map((o) => o.cue.image)).size).toBe(4);
+      }
+    });
+
+    it('level >= 2 noun with a seen adjective: "I want the red apple!", tinted target, gendered Hebrew', () => {
+      const adjs = new Set<string>();
+      for (let sd = 0; sd < 40; sd++) {
+        for (const id of ['apple', 'banana']) {
+          const t = feedTask(id, sd);
+          const w = byId.get(id)!;
+          const m = /^I want the (\w+) (\w+)!$/.exec(t.speak);
+          expect(m, t.speak).not.toBeNull();
+          expect(m![2]).toBe(w.en);
+          const adj = words.find((x) => x.pos === 'adj' && x.en === m![1])!;
+          adjs.add(adj.id);
+          expect(seen.has(adj.id)).toBe(true);
+          const adjHe = w.gender === 'f' ? (adj.heF ?? adj.he) : adj.he;
+          expect(t.he).toBe(`אני רוצה את ה${w.he} ה${adjHe}!`);
+          expect(t.answerText).toBe(`${adj.en} ${w.en}`);
+          const right = t.items.filter((o) => o.correct);
+          expect(right).toHaveLength(1);
+          expect(right[0].cue).toEqual({ image: w.image, tint: adj.image.replace('swatch:', '') });
+          // no distractor looks the same as the answer
+          const keys = t.items.map((o) => `${o.cue.image}|${o.cue.tint ?? ''}`);
+          expect(new Set(keys).size).toBe(4);
+          for (const o of t.items) expect(o.cue.tint, 'every item tinted').toBeTruthy();
+        }
+      }
+      expect(adjs.size).toBeGreaterThan(1);
+    });
+
+    it('banana (feminine) uses the feminine adjective form', () => {
+      const t = feedTask('banana', 3, new Set(['banana', 'apple', 'cake', 'egg', 'red']));
+      expect(t.speak).toBe('I want the red banana!');
+      expect(t.he).toBe(`אני רוצה את הבננה ה${byId.get('red')!.heF}!`);
+    });
+
+    it('no seen adjective: plain "I want the apple!"', () => {
+      const t = feedTask('apple', 1, new Set(['apple', 'banana', 'cake', 'egg']));
+      expect(t.speak).toBe('I want the apple!');
+      expect(t.he).toBe('אני רוצה את התפוח!');
+      for (const o of t.items) expect(o.cue.tint).toBeUndefined();
+    });
+
+    it('uncountable nouns are never tinted ("the blue rain")', () => {
+      for (let sd = 0; sd < 10; sd++) {
+        const t = feedTask('rain', sd);
+        expect(t.speak).toBe('I want the rain!');
+      }
+    });
+
+    it('fillers are feedable nouns, seen ones first; the item itself is the only correct one', () => {
+      const few = new Set(['apple', 'banana', 'cake', 'egg', 'cat']);
+      for (let sd = 0; sd < 20; sd++) {
+        const t = feedTask('apple', sd, few);
+        const others = t.items.filter((o) => !o.correct).map((o) => words.find((w) => w.image === o.cue.image)!.id);
+        for (const id of others) {
+          expect(FEEDABLE(id), id).toBe(true);
+          expect(few.has(id), `${id} should be a seen filler`).toBe(true);
+        }
+      }
+      for (let sd = 0; sd < 20; sd++) {
+        const t = feedTask('sun', sd);
+        for (const o of t.items) expect(FEEDABLE(words.find((w) => w.image === o.cue.image)!.id)).toBe(true);
+      }
+    });
+  });
 });

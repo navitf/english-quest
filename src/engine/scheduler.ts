@@ -1,6 +1,7 @@
 import type { Content, GameId } from '../content/schema';
 import { newItem } from './srs';
 import { shuffle } from './rng';
+import { feedable } from './task-builder';
 import { spellingId, type ItemKind, type ItemState, type Mode } from './types';
 import { SOLID } from './unlock';
 
@@ -34,12 +35,15 @@ const HANGMAN: GameId = 'balloon-hangman';
 const WEAK = 0.4;
 const WEAK_LIMIT = 3;
 const SPELLING_READY = 0.6;
-const WORD_GAMES: GameId[] = ['picture-match', 'word-match', 'hear-and-tap'];
+/** picture-match first: a new word's introduce slot uses it. */
+const WORD_GAMES: GameId[] = ['picture-match', 'word-match', 'hear-and-tap', 'feed'];
+/** Games that only work when the prompt can be heard. */
+const AUDIO_ONLY: GameId[] = ['hear-and-tap', 'sentence-pick', 'feed'];
 const SPELLING_GAMES: GameId[] = [HANGMAN, 'unscramble'];
 /** build-sentence first: a new pattern's introduce slot uses it. sentence-pick needs audio (the sentence is only heard). */
 const PATTERN_GAMES: GameId[] = ['build-sentence', 'sentence-pick'];
 
-interface Entry {
+export interface Entry {
   id: string;
   kind: ItemKind;
   level: number;
@@ -85,15 +89,19 @@ const multiSlot = (patternId: string, content: Content) =>
     .find((p) => p.id === patternId)
     ?.templates.every((t) => Object.keys(t.slots).length >= 2) === true;
 
-function gamesFor(e: Entry, content: Content, audioAvailable: boolean): GameId[] {
+/** The games item `e` may play: its kind's games allowed by its level, minus audio-only ones without audio. */
+export function gamesFor(e: Entry, content: Content, audioAvailable: boolean, seen: ReadonlySet<string>): GameId[] {
+  void seen;
   const allowed = content.levels.find((l) => l.level === e.level)?.games ?? [];
-  const wanted: GameId[] =
-    e.kind === 'pattern'
-      ? PATTERN_GAMES.filter((g) => g !== 'sentence-pick' || (audioAvailable && multiSlot(e.id, content)))
-      : e.kind === 'spelling'
-        ? SPELLING_GAMES
-        : WORD_GAMES.filter((g) => audioAvailable || g !== 'hear-and-tap');
-  return wanted.filter((g) => allowed.includes(g));
+  const word = e.kind === 'word' ? content.levels.flatMap((l) => l.words).find((w) => w.id === e.id) : undefined;
+  const fits = (g: GameId) => {
+    if (!audioAvailable && AUDIO_ONLY.includes(g)) return false;
+    if (g === 'sentence-pick') return multiSlot(e.id, content);
+    if (g === 'feed') return word !== undefined && feedable(word);
+    return true;
+  };
+  const wanted = e.kind === 'pattern' ? PATTERN_GAMES : e.kind === 'spelling' ? SPELLING_GAMES : WORD_GAMES;
+  return wanted.filter((g) => allowed.includes(g) && fits(g));
 }
 
 interface Cand extends Entry {
@@ -274,11 +282,12 @@ export function composeRound(
   // wait until she picks them again. Grammar templates may still use earlier words.
   const focus = content.levels.find((l) => l.level === p.currentLevel);
   const allowedLevels = new Set<number>([p.currentLevel, ...(focus?.mixWith ?? [])]);
+  const seenIds = new Set(Object.values(items).filter((s) => s.seen).map((s) => s.id));
   for (const e of contentIndex(content)) {
     const state = items[e.id];
     if (!state || !allowedLevels.has(e.level)) continue;
     all.push({ ...e, state });
-    games.set(e.id, gamesFor(e, content, audioAvailable));
+    games.set(e.id, gamesFor(e, content, audioAvailable, seenIds));
   }
   const eligible = all.filter((c) => c.state.notBeforeRound <= p.round && games.get(c.id)!.length > 0);
 

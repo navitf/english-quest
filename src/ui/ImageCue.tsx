@@ -10,7 +10,34 @@ const GAP = 6;
 /** Subtle outline so pale tints (yellow, pink) stay readable on the light card. */
 export const TINT_OUTLINE = 'drop-shadow(0 0 2px #0006)';
 
+/** A badge is this fraction of the main picture's size. */
+export const BADGE_SCALE = 0.35;
+const MAX_BADGES = 2;
+
 export function ImageCue({ cue, size, src }: Props) {
+  if (cue.badges && cue.badges.length > 0) {
+    const b = Math.round(size * BADGE_SCALE);
+    return (
+      <div style={{ position: 'relative', width: `${size}px`, flex: 'none' }}>
+        <ImageCue cue={{ ...cue, badges: undefined }} size={size} src={src} />
+        <span
+          class="cue-badges"
+          style={{ position: 'absolute', right: 0, bottom: 0, display: 'flex', gap: '2px', pointerEvents: 'none' }}
+        >
+          {cue.badges.slice(0, MAX_BADGES).map((image, i) => (
+            <span
+              key={i}
+              class="cue-badge"
+              style={{ display: 'inline-flex', borderRadius: '50%', background: '#fff', boxShadow: '0 1px 4px #0004', padding: '2px' }}
+            >
+              <ImageCue cue={{ image }} size={b} src={src} />
+            </span>
+          ))}
+        </span>
+      </div>
+    );
+  }
+
   const count = cue.count ?? 1;
   const item = Math.floor((size - GAP * (count - 1)) / count);
   const box = { width: `${item}px`, height: `${item}px`, flex: 'none' } as const;

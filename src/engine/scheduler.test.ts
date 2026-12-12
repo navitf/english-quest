@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import rawContent from '../content/content.json';
 import type { Content } from '../content/schema';
-import { composeRound, materializeItems, MIN_ROUND, ROUND_SIZE, type ProgressView, type Slot } from './scheduler';
+import { composeRound, gamesFor, materializeItems, MIN_ROUND, ROUND_SIZE, type ProgressView, type Slot } from './scheduler';
 import { newItem } from './srs';
 import { seeded } from './rng';
 import { spellingId, type ItemState } from './types';
@@ -234,7 +234,7 @@ describe('composeRound', () => {
       if (s.kind === 'pattern') expect(['build-sentence', 'sentence-pick']).toContain(s.game);
       if (s.kind === 'pattern' && s.introduce) expect(s.game).toBe('build-sentence');
       if (s.kind === 'spelling' && !s.introduce) expect(['balloon-hangman', 'unscramble']).toContain(s.game);
-      if (s.kind === 'word') expect(['picture-match', 'word-match', 'hear-and-tap']).toContain(s.game);
+      if (s.kind === 'word') expect(['picture-match', 'word-match', 'hear-and-tap', 'feed']).toContain(s.game);
     }
   });
 
@@ -421,5 +421,29 @@ describe('composeRound', () => {
         expect(Math.max(...taskCount(slots).values())).toBe(1);
       }
     }
+  });
+});
+
+describe('gamesFor (new games)', () => {
+  const all = new Set(content.levels.flatMap((l) => l.words).map((w) => w.id));
+  const word = (id: string) => ({ id, kind: 'word' as const, level: content.levels.flatMap((l) => l.words).find((w) => w.id === id)!.level });
+  const spell = (id: string) => ({ ...word(id), id: spellingId(id), kind: 'spelling' as const });
+
+  it('feed: nouns not tagged person/day/time/place, only with audio', () => {
+    for (const id of ['cat', 'apple', 'sun', 'rain']) {
+      expect(gamesFor(word(id), content, true, all), id).toContain('feed');
+      expect(gamesFor(word(id), content, false, all), id).not.toContain('feed');
+    }
+    for (const id of ['red', 'run', 'mom', 'monday', 'today', 'park']) expect(gamesFor(word(id), content, true, all), id).not.toContain('feed');
+  });
+
+  it('feed is never scheduled without audio', () => {
+    let saw = false;
+    for (let seed = 0; seed < 40; seed++) {
+      const p = progress(words1.map((id) => seen(id, { strength: 0.3, due: now - 1 })));
+      expect(composeRound(p, content, now, seeded(seed), false).some((s) => s.game === 'feed')).toBe(false);
+      saw ||= composeRound(p, content, now, seeded(seed), true).some((s) => s.game === 'feed');
+    }
+    expect(saw).toBe(true);
   });
 });

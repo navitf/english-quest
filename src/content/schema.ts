@@ -50,7 +50,8 @@ export type GameId =
   | 'build-sentence'
   | 'sentence-pick'
   | 'balloon-hangman'
-  | 'unscramble';
+  | 'unscramble'
+  | 'feed';
 export interface Level {
   level: number;
   name: string;

@@ -7,6 +7,7 @@ import type { Slot } from '../engine/scheduler';
 import { buildTask } from '../engine/task-builder';
 import { BalloonHangman, type BalloonHangmanTask } from './BalloonHangman';
 import { BuildSentence, type BuildSentenceTask } from './BuildSentence';
+import { Feed, type FeedTask } from './Feed';
 import { HearAndTap, type HearAndTapTask } from './HearAndTap';
 import { PictureMatch, type PictureMatchTask } from './PictureMatch';
 import { SentencePick, type SentencePickTask } from './SentencePick';
@@ -159,6 +160,31 @@ describe('SentencePick', () => {
         for (const a of alts(html)) expect(a).toBe('');
       }
     }
+  });
+});
+
+describe('Feed', () => {
+  it('renders the companion with a mouth, an ear bubble and 4 floating items; the sentence is not written', () => {
+    for (const itemId of ['cat', 'apple', 'banana']) {
+      for (let sd = 0; sd < 4; sd++) {
+        const t = task({ game: 'feed', itemId }, sd) as FeedTask;
+        const html = render(<Feed {...base} task={t} companionKind="dog" />);
+        expect(html).toContain('class="feed-mouth"');
+        expect(html).toContain('companion-dog.svg');
+        expect(html).toMatch(/class="feed-bubble"[\s\S]*👂/);
+        expect(count(html, /class="feed-item/g)).toBe(4);
+        expect(html).not.toContain(t.speak);
+        expect(html).not.toContain('I want');
+        expect(html).toContain('aria-label="hint"');
+        expect(html).not.toContain(t.he);
+        expect(html).not.toMatch(/game over/i);
+        for (const a of alts(html)) expect(a).toBe('');
+      }
+    }
+  });
+  it('defaults to the cat companion when none is given', () => {
+    const t = task({ game: 'feed', itemId: 'cat' }) as FeedTask;
+    expect(render(<Feed {...base} task={t} />)).toContain('companion-cat.svg');
   });
 });
 

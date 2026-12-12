@@ -2,6 +2,8 @@ export interface Cue {
   image: string;
   tint?: string;
   count?: 1 | 2 | 3;
+  /** Up to two small pictures (emoji/image ids) drawn at the bottom-right of the main picture. */
+  badges?: string[];
 }
 
 export type ItemKind = 'word' | 'pattern' | 'spelling';

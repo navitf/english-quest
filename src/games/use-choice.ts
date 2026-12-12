@@ -51,7 +51,7 @@ export function useChoice({ correct, onResult, speak, yes, correctText }: Opts) 
     if (chosen !== correct && i === correct) finish('wrong');
   };
 
-  return { tap, cls: (i: number) => choiceClass({ chosen, correct }, i) };
+  return { tap, chosen, cls: (i: number) => choiceClass({ chosen, correct }, i) };
 }
 
 /** Speak `text` once on mount (and again if it changes). */

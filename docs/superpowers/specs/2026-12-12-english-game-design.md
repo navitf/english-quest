@@ -110,6 +110,9 @@ Vocabulary
 - **Memory pairs**: flip cards, match picture to word (fewer pairs when
   struggling).
 - **Hear and tap**: a scene with several objects; "tap the black cat".
+- **Feed the companion** (delivered): the companion says "I want the red
+  apple!" (heard, not written); she taps the right one of 4 floating items to
+  feed it. Audio only.
 
 Grammar / sentences
 - **Build the sentence**: drag word tiles into order to match a picture
