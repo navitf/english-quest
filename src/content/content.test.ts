@@ -82,8 +82,8 @@ describe('content', () => {
     expect(byId('friend')!.image).toBe('emoji:1f9d1-200d-1f91d-200d-1f9d1');
   });
 
-  it('tags are valid: animals and people are animate, people are also person, things untagged', () => {
-    const TAGS = ['animate', 'person', 'day', 'place', 'time'];
+  it('tags are valid: animals and people are animate, people are also person, foods are food, things untagged', () => {
+    const TAGS = ['animate', 'person', 'day', 'place', 'time', 'food'];
     for (const w of words) {
       for (const t of w.tags ?? []) expect(TAGS, `${w.id} tag ${t}`).toContain(t);
       if (w.tags?.includes('person')) expect(w.tags, w.id).toContain('animate');
@@ -91,7 +91,8 @@ describe('content', () => {
     }
     for (const w of words.filter((x) => x.level === 1)) expect(w.tags, w.id).toEqual(['animate']);
     for (const w of words.filter((x) => x.level === 4)) expect(w.tags, w.id).toEqual(['animate', 'person']);
-    for (const w of words.filter((x) => x.level === 3 || x.level === 7)) expect(w.tags, w.id).toBeUndefined();
+    for (const w of words.filter((x) => x.level === 3)) expect(w.tags, w.id).toEqual(['food']);
+    for (const w of words.filter((x) => x.level === 7)) expect(w.tags, w.id).toBeUndefined();
     for (const w of words.filter((x) => x.level === 9)) expect(w.tags, w.id).toEqual(['place']);
   });
 

@@ -1,7 +1,7 @@
 import type { Content, GameId } from '../content/schema';
 import { newItem } from './srs';
 import { shuffle } from './rng';
-import { feedable } from './task-builder';
+import { feedable } from './word-rules';
 import { spellingId, type ItemKind, type ItemState, type Mode } from './types';
 import { SOLID } from './unlock';
 

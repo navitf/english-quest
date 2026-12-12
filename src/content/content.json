@@ -1,5 +1,5 @@
 {
-  "version": 1044648840,
+  "version": 45466894,
   "levels": [
     {
       "level": 1,
@@ -340,6 +340,9 @@
           "en": "apple",
           "he": "תפוח",
           "pos": "noun",
+          "tags": [
+            "food"
+          ],
           "gender": "m",
           "hePlural": "תפוחים",
           "image": "emoji:1f34e",
@@ -350,6 +353,9 @@
           "en": "banana",
           "he": "בננה",
           "pos": "noun",
+          "tags": [
+            "food"
+          ],
           "gender": "f",
           "hePlural": "בננות",
           "image": "emoji:1f34c",
@@ -360,6 +366,9 @@
           "en": "bread",
           "he": "לחם",
           "pos": "noun",
+          "tags": [
+            "food"
+          ],
           "gender": "m",
           "countable": false,
           "image": "emoji:1f35e",
@@ -370,6 +379,9 @@
           "en": "milk",
           "he": "חלב",
           "pos": "noun",
+          "tags": [
+            "food"
+          ],
           "gender": "m",
           "countable": false,
           "image": "emoji:1f95b",
@@ -380,6 +392,9 @@
           "en": "cake",
           "he": "עוגה",
           "pos": "noun",
+          "tags": [
+            "food"
+          ],
           "gender": "f",
           "hePlural": "עוגות",
           "likesSingular": true,
@@ -391,6 +406,9 @@
           "en": "egg",
           "he": "ביצה",
           "pos": "noun",
+          "tags": [
+            "food"
+          ],
           "gender": "f",
           "hePlural": "ביצים",
           "image": "emoji:1f95a",
@@ -401,6 +419,9 @@
           "en": "cheese",
           "he": "גבינה",
           "pos": "noun",
+          "tags": [
+            "food"
+          ],
           "gender": "f",
           "countable": false,
           "image": "emoji:1f9c0",
@@ -411,6 +432,9 @@
           "en": "pizza",
           "he": "פיצה",
           "pos": "noun",
+          "tags": [
+            "food"
+          ],
           "gender": "f",
           "hePlural": "פיצות",
           "likesSingular": true,
@@ -422,6 +446,9 @@
           "en": "cookie",
           "he": "עוגייה",
           "pos": "noun",
+          "tags": [
+            "food"
+          ],
           "gender": "f",
           "hePlural": "עוגיות",
           "image": "emoji:1f36a",
@@ -432,6 +459,9 @@
           "en": "carrot",
           "he": "גזר",
           "pos": "noun",
+          "tags": [
+            "food"
+          ],
           "gender": "m",
           "hePlural": "גזרים",
           "image": "emoji:1f955",

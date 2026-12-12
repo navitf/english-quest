@@ -49,7 +49,9 @@ export type Task =
       items: { cue: Cue; correct: boolean }[];
       /** The spoken (never written) sentence: "I want the red apple!". */
       speak: string;
-      /** What is spoken when the right item glows after a wrong tap: "red apple". */
+      /** Spoken on a correct tap: "Yum! The red apple!". */
+      yes: string;
+      /** Spoken when the right item glows after a wrong tap: "The red apple!". */
       answerText: string;
       he: string;
     }

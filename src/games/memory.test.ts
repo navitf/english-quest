@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flip, hide, isSolved, mismatches, newBoard } from './memory';
+import { flip, hide, isSolved, maxMismatches, mismatches, newBoard } from './memory';
 
 // cards 0,3 = cat; 1,4 = dog; 2,5 = red
 const board = () => newBoard(['cat', 'dog', 'red', 'cat', 'dog', 'red']);
@@ -45,5 +45,12 @@ describe('memory', () => {
     const before = JSON.stringify(s);
     flip(flip(s, 0), 1);
     expect(JSON.stringify(s)).toBe(before);
+  });
+});
+
+describe('memory grading', () => {
+  it('allows pairs - 1 mismatches: 2 for 3 pairs, 3 for 4 pairs', () => {
+    expect(maxMismatches(3)).toBe(2);
+    expect(maxMismatches(4)).toBe(3);
   });
 });

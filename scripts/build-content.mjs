@@ -9,7 +9,7 @@ const outFile = join(root, 'src', 'content', 'content.json');
 
 const GAMES = ['picture-match', 'word-match', 'hear-and-tap', 'build-sentence', 'sentence-pick', 'balloon-hangman', 'unscramble', 'feed', 'memory', 'type-word'];
 const POS = ['noun', 'adj', 'verb'];
-const TAGS = ['animate', 'person', 'day', 'place', 'time'];
+const TAGS = ['animate', 'person', 'day', 'place', 'time', 'food'];
 const PREPS = ['in', 'on'];
 const POS_MSG = "must be 'noun', 'adj' or 'verb'";
 

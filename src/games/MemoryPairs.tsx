@@ -3,7 +3,7 @@ import { HintButton } from '../ui/HintButton';
 import { ImageCue } from '../ui/ImageCue';
 import { defaultSrc } from '../ui/image-src';
 import { RESULT_DELAY_MS } from './feedback';
-import { flip, hide, isSolved, mismatches, newBoard, type MemoryState } from './memory';
+import { flip, hide, isSolved, maxMismatches, mismatches, newBoard, type MemoryState } from './memory';
 import type { GameProps, Task } from './types';
 import { useSpeakOnMount, useTimeouts } from './use-choice';
 
@@ -12,8 +12,6 @@ export type MemoryProps = Omit<GameProps, 'task'> & { task: MemoryTask };
 
 /** How long a mismatched pair stays face up. */
 export const MISMATCH_MS = 700;
-/** Solved with at most this many mismatches counts as correct. */
-export const MAX_MISMATCHES = 2;
 const PIC = 110;
 
 /** Memory pairs: flip two cards at a time to match each picture with its English word. */
@@ -37,7 +35,7 @@ export function Memory({ task, onResult, speak, onLookup }: MemoryProps) {
     if (next.matched.length > s.matched.length) {
       speak(task.cards[i].en);
       if (isSolved(next)) {
-        const r = mismatches(next) <= MAX_MISMATCHES ? 'correct' : 'wrong';
+        const r = mismatches(next) <= maxMismatches(task.cards.length / 2) ? 'correct' : 'wrong';
         later(() => finish(r), RESULT_DELAY_MS);
       }
     } else if (next.up.length === 2) {
@@ -66,7 +64,9 @@ export function Memory({ task, onResult, speak, onLookup }: MemoryProps) {
             >
               {open &&
                 (k.face === 'picture' ? (
-                  <ImageCue cue={k.cue} size={PIC} src={defaultSrc} />
+                  <span class="memory-pic">
+                    <ImageCue cue={k.cue} size={PIC} src={defaultSrc} />
+                  </span>
                 ) : (
                   <span class="memory-word">{k.en}</span>
                 ))}

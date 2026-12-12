@@ -27,3 +27,6 @@ export const hide = (s: MemoryState): MemoryState => (s.up.length === 0 ? s : { 
 export const isSolved = (s: MemoryState): boolean => s.matched.length === s.pairs.length;
 
 export const mismatches = (s: MemoryState): number => s.misses;
+
+/** Solved with at most pairs − 1 mismatches counts as correct (2 for 3 pairs, 3 for 4). */
+export const maxMismatches = (pairs: number): number => pairs - 1;

@@ -2,8 +2,9 @@ import type { Content, Word } from '../content/schema';
 import type { Task } from '../games/types';
 import { shuffle } from './rng';
 import type { Slot } from './scheduler';
-import { sentencesFor, type Sentence } from './sentences';
+import { heDef, sentencesFor, type Sentence } from './sentences';
 import type { Cue } from './types';
+import { feedable, tintable } from './word-rules';
 
 type Rnd = () => number;
 
@@ -18,8 +19,6 @@ function findWord(content: Content, id: string): Word {
 /** How a word is glossed on its own in Hebrew: verbs by their infinitive ("run" = "לרוץ"). */
 export const wordGloss = (w: Word): string => (w.pos === 'verb' ? (w.heInf ?? w.he) : w.he);
 
-/** Colour tints read as "the red apple"; never for people ("the red mom"), places ("the green park") or uncountables ("the blue rain"). */
-const tintable = (w: Word) => !w.tags?.includes('person') && !w.tags?.includes('place') && w.countable !== false;
 
 const choiceCount = (mode: number) => (mode === 0 ? 3 : 4);
 const tintOf = (adj: Word) => adj.image.replace(/^swatch:/, '');
@@ -85,7 +84,7 @@ function hearAndTapAdjective(slot: Slot, adj: Word, content: Content, rnd: Rnd):
     sentence,
     objects,
     speak: sentence,
-    he: 'הקישי על ה' + adj.he,
+    he: 'הקישי על ' + heDef(adj.he),
   };
 }
 
@@ -117,7 +116,7 @@ function hearAndTapNoun(slot: Slot, noun: Word, content: Content, seen: Set<stri
       sentence,
       objects,
       speak: sentence,
-      he: `הקישי על ה${noun.he} ה${adjHe}`,
+      he: `הקישי על ${heDef(noun.he)} ${heDef(adjHe)}`,
     };
   }
 
@@ -133,7 +132,7 @@ function hearAndTapNoun(slot: Slot, noun: Word, content: Content, seen: Set<stri
     sentence,
     objects,
     speak: sentence,
-    he: `הקישי על ה${noun.he}`,
+    he: `הקישי על ${heDef(noun.he)}`,
   };
 }
 
@@ -293,9 +292,6 @@ function unscramble(slot: Slot, content: Content, rnd: Rnd): Task {
   return { game: 'unscramble', itemId: slot.itemId, word, cue: { image: word.image }, letters, he: wordGloss(word) };
 }
 
-/** Nouns the companion can be fed: not people, days, times of day or places. */
-const NOT_FEEDABLE = ['person', 'day', 'time', 'place'];
-export const feedable = (w: Word) => w.pos === 'noun' && !w.tags?.some((t) => NOT_FEEDABLE.includes(t));
 
 /** Shuffled; words she has seen first, then the rest (filler only — never a correct answer). */
 function seenFirst(ws: Word[], seen: Set<string>, rnd: Rnd): Word[] {
@@ -314,40 +310,39 @@ function fillers(word: Word, content: Content, seen: Set<string>, rnd: Rnd, keep
 const FEED_ITEMS = 4;
 
 /**
- * "Feed the companion": "I want the red apple!" (spoken only). A level >= 2 tintable noun takes a
- * seen colour; the other three items are filler nouns (tinted too when the target is).
+ * "Feed the companion": "I want the red apple!" (spoken only). Food nouns only. With a seen colour,
+ * one wrong item is the same food in another seen colour (so the colour matters) and two are other
+ * foods; without one, three other foods.
  */
 function feed(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task {
   const noun = findWord(content, slot.itemId);
   const adjs = allWords(content).filter((w) => w.pos === 'adj' && w.level <= 2 && seen.has(w.id) && !UNTINTABLE.has(w.image));
   const nOthers = FEED_ITEMS - 1;
+  const pick = (xs: Word[]) => xs[Math.floor(rnd() * xs.length)];
 
-  if (noun.level >= 2 && adjs.length > 0 && tintable(noun)) {
-    const adj = adjs[Math.floor(rnd() * adjs.length)];
-    const pick = () => adjs[Math.floor(rnd() * adjs.length)];
-    const others = fillers(noun, content, seen, rnd, (w) => feedable(w) && tintable(w));
-    const pairs: { n: Word; a: Word }[] = [];
-    const has = (n: Word, a: Word) => (n.id === noun.id && a.id === adj.id) || pairs.some((p) => p.n.id === n.id && p.a.id === a.id);
-    // Different nouns first (any colour), then the same noun in another colour, then any other pair.
-    for (const n of others) if (pairs.length < nOthers) pairs.push({ n, a: pick() });
-    for (const a of shuffle(adjs, rnd)) if (pairs.length < nOthers && !has(noun, a)) pairs.push({ n: noun, a });
-    for (const n of others) for (const a of adjs) if (pairs.length < nOthers && !has(n, a)) pairs.push({ n, a });
+  if (adjs.length >= 2 && tintable(noun)) {
+    const adj = pick(adjs);
+    const otherColour = pick(adjs.filter((a) => a.id !== adj.id));
+    const foods = fillers(noun, content, seen, rnd, (w) => feedable(w) && tintable(w)).slice(0, nOthers - 1);
     const items = shuffle(
       [
         { cue: { image: noun.image, tint: tintOf(adj) } as Cue, correct: true },
-        ...pairs.map(({ n, a }) => ({ cue: { image: n.image, tint: tintOf(a) } as Cue, correct: false })),
+        { cue: { image: noun.image, tint: tintOf(otherColour) } as Cue, correct: false },
+        ...foods.map((n) => ({ cue: { image: n.image, tint: tintOf(pick(adjs)) } as Cue, correct: false })),
       ],
       rnd,
     );
     const adjHe = noun.gender === 'f' ? (adj.heF ?? adj.he) : adj.he;
+    const phrase = `The ${adj.en} ${noun.en}!`;
     return {
       game: 'feed',
       itemId: slot.itemId,
       word: noun,
       items,
       speak: `I want the ${adj.en} ${noun.en}!`,
-      answerText: `${adj.en} ${noun.en}`,
-      he: `אני רוצה את ה${noun.he} ה${adjHe}!`,
+      yes: `Yum! ${phrase}`,
+      answerText: phrase,
+      he: `אני רוצה את ${heDef(noun.he)} ${heDef(adjHe)}!`,
     };
   }
 
@@ -356,14 +351,16 @@ function feed(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task {
     [noun, ...others].map((w) => ({ cue: { image: w.image } as Cue, correct: w.id === noun.id })),
     rnd,
   );
+  const phrase = `The ${noun.en}!`;
   return {
     game: 'feed',
     itemId: slot.itemId,
     word: noun,
     items,
     speak: `I want the ${noun.en}!`,
-    answerText: noun.en,
-    he: `אני רוצה את ה${noun.he}!`,
+    yes: `Yum! ${phrase}`,
+    answerText: phrase,
+    he: `אני רוצה את ${heDef(noun.he)}!`,
   };
 }
 

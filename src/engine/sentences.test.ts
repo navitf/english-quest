@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import content from '../content/content.json';
 import type { Content, Pattern, Word } from '../content/schema';
-import { sentencesFor } from './sentences';
+import { fillTemplate, heDef, sentencesFor } from './sentences';
 
 const c = content as unknown as Content;
 const pat = (id: string) => c.levels.flatMap((l) => l.patterns).find((p) => p.id === id)!;
@@ -270,3 +270,20 @@ describe('sentencesFor', () => {
     expect(find('p9-yesterday-place', 'Yesterday the dog waved in the park.')!.he).toBe('אתמול הכלב נופף לשלום בפארק');
   });
 });
+
+describe('heDef (Hebrew definite article)', () => {
+  const w = (id: string) => c.levels.flatMap((l) => l.words).find((x) => x.id === id)!;
+  it('doubles a single leading ו: pink → הוורוד / הוורודה; red unchanged', () => {
+    expect(heDef(w('pink').he)).toBe('הוורוד');
+    expect(heDef(w('pink').heF!)).toBe('הוורודה');
+    expect(heDef(w('red').he)).toBe('האדום');
+    expect(heDef('וו')).toBe('הוו');
+  });
+  it('the ה{X} template prefix uses it', () => {
+    const t = { en: ['the', '{NOUN}', '{ADJ}'], he: 'ה{NOUN} ה{ADJ}', slots: { NOUN: { pos: 'noun' as const }, ADJ: { pos: 'adj' as const } } };
+    expect(fillTemplate(t, { NOUN: w('cat'), ADJ: w('pink') }).he).toBe('החתול הוורוד');
+    expect(fillTemplate(t, { NOUN: w('banana'), ADJ: w('pink') }).he).toBe('הבננה הוורודה');
+    expect(fillTemplate(t, { NOUN: w('cat'), ADJ: w('red') }).he).toBe('החתול האדום');
+  });
+});
+

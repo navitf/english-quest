@@ -167,7 +167,7 @@ describe('SentencePick', () => {
 
 describe('Feed', () => {
   it('renders the companion with a mouth, an ear bubble and 4 floating items; the sentence is not written', () => {
-    for (const itemId of ['cat', 'apple', 'banana']) {
+    for (const itemId of ['apple', 'banana', 'milk']) {
       for (let sd = 0; sd < 4; sd++) {
         const t = task({ game: 'feed', itemId }, sd) as FeedTask;
         const html = render(<Feed {...base} task={t} companionKind="dog" />);
@@ -185,7 +185,7 @@ describe('Feed', () => {
     }
   });
   it('defaults to the cat companion when none is given', () => {
-    const t = task({ game: 'feed', itemId: 'cat' }) as FeedTask;
+    const t = task({ game: 'feed', itemId: 'apple' }) as FeedTask;
     expect(render(<Feed {...base} task={t} />)).toContain('companion-cat.svg');
   });
 });

@@ -28,7 +28,8 @@ const subjectSlot = (names: string[]): string | undefined =>
   names.includes('SUBJ') ? 'SUBJ' : names.includes('NOUN') ? 'NOUN' : undefined;
 
 const EN_SLOT = /^\{(\w+)(\+s|\+ing|\+ed|\.prep)?\}$/;
-const HE_SLOT = /\{(\w+)(?:(\+s)|\.(inf|past)|:([^|}]*)\|([^}]*))?\}/g;
+/** A Hebrew slot, with an optional definite article ה glued in front (applied with `heDef`). */
+const HE_SLOT = /(ה)?\{(\w+)(?:(\+s)|\.(inf|past)|:([^|}]*)\|([^}]*))?\}/g;
 
 function enForm(w: Word, suffix: string | undefined): string {
   if (suffix === '.prep') {
@@ -50,6 +51,12 @@ function enForm(w: Word, suffix: string | undefined): string {
  * `{X.inf}`, `{X.past}` (by gender), `{ZE}`/`{HU}` and `{X:m-form|f-form}` keyed to gender.
  * The subject is `SUBJ`, else `NOUN`; with neither the speaker is "I", the player — a girl.
  */
+/**
+ * Hebrew definite article: ה + the word. A word starting with a single ו doubles it after the
+ * article ("ורוד" → "הוורוד"); a word already starting with וו is unchanged ("הוו…").
+ */
+export const heDef = (s: string): string => 'ה' + (s[0] === 'ו' && s[1] !== 'ו' ? 'ו' + s : s);
+
 export function fillTemplate(
   t: Template,
   fill: Record<string, Word>,
@@ -68,25 +75,30 @@ export function fillTemplate(
   });
   const he = t.he.replace(
     HE_SLOT,
-    (_, name: string, plus?: string, form?: string, mForm?: string, fForm?: string) => {
-      if (mForm !== undefined) {
-        const w = fill[name];
-        const f = w?.gender ? w.gender === 'f' : feminine;
-        return f ? fForm! : mForm;
-      }
-      if (name === 'ZE') return feminine ? 'זאת' : 'זה';
-      if (name === 'HU') return feminine ? 'היא' : 'הוא';
-      const w = fill[name];
-      if (w.pos === 'verb') {
-        if (form === 'inf') return w.heInf ?? w.he;
-        if (form === 'past') return (feminine ? w.hePastF : w.hePast) ?? w.he;
-        return feminine ? (w.heF ?? w.he) : w.he;
-      }
-      if (w.pos === 'adj') return feminine ? (w.heF ?? w.he) : w.he;
-      return plus && !staysSingular(w) ? (w.hePlural ?? w.he) : w.he;
+    (_, art: string | undefined, name: string, plus?: string, form?: string, mForm?: string, fForm?: string) => {
+      const v = slotHe(name, plus, form, mForm, fForm);
+      return art ? heDef(v) : v;
     },
   );
   return { en, he };
+
+  function slotHe(name: string, plus?: string, form?: string, mForm?: string, fForm?: string): string {
+    if (mForm !== undefined) {
+      const w = fill[name];
+      const f = w?.gender ? w.gender === 'f' : feminine;
+      return f ? fForm! : mForm;
+    }
+    if (name === 'ZE') return feminine ? 'זאת' : 'זה';
+    if (name === 'HU') return feminine ? 'היא' : 'הוא';
+    const w = fill[name];
+    if (w.pos === 'verb') {
+      if (form === 'inf') return w.heInf ?? w.he;
+      if (form === 'past') return (feminine ? w.hePastF : w.hePast) ?? w.he;
+      return feminine ? (w.heF ?? w.he) : w.he;
+    }
+    if (w.pos === 'adj') return feminine ? (w.heF ?? w.he) : w.he;
+    return plus && !staysSingular(w) ? (w.hePlural ?? w.he) : w.he;
+  }
 }
 
 const hasTag = (w: Word, tag: string) => w.tags?.includes(tag) === true;

@@ -429,18 +429,19 @@ describe('gamesFor (new games)', () => {
   const word = (id: string) => ({ id, kind: 'word' as const, level: content.levels.flatMap((l) => l.words).find((w) => w.id === id)!.level });
   const spell = (id: string) => ({ ...word(id), id: spellingId(id), kind: 'spelling' as const });
 
-  it('feed: nouns not tagged person/day/time/place, only with audio', () => {
-    for (const id of ['cat', 'apple', 'sun', 'rain']) {
+  it('feed: food nouns only, only with audio', () => {
+    for (const id of ['apple', 'banana', 'milk', 'carrot']) {
       expect(gamesFor(word(id), content, true, all), id).toContain('feed');
       expect(gamesFor(word(id), content, false, all), id).not.toContain('feed');
     }
-    for (const id of ['red', 'run', 'mom', 'monday', 'today', 'park']) expect(gamesFor(word(id), content, true, all), id).not.toContain('feed');
+    for (const id of ['cat', 'sun', 'rain', 'red', 'run', 'mom', 'monday', 'today', 'park']) expect(gamesFor(word(id), content, true, all), id).not.toContain('feed');
   });
 
   it('feed is never scheduled without audio', () => {
     let saw = false;
+    const words3 = content.levels[2].words.map((w) => w.id);
     for (let seed = 0; seed < 40; seed++) {
-      const p = progress(words1.map((id) => seen(id, { strength: 0.3, due: now - 1 })));
+      const p = progress(words3.map((id) => seen(id, { strength: 0.3, due: now - 1 })), 3);
       expect(composeRound(p, content, now, seeded(seed), false).some((s) => s.game === 'feed')).toBe(false);
       saw ||= composeRound(p, content, now, seeded(seed), true).some((s) => s.game === 'feed');
     }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allRight, letterMarks } from './type-word';
+import { allRight, letterMarks, revealLetters } from './type-word';
 
 describe('type-word letters', () => {
   it('marks each typed letter right or wrong by position', () => {
@@ -16,5 +16,9 @@ describe('type-word letters', () => {
     expect(allRight(['c', 'a'], 'cat')).toBe(false);
     expect(allRight(['c', 'a', 't'], 'cat')).toBe(true);
     expect(allRight(['c', 'a', 'r'], 'cat')).toBe(false);
+  });
+  it('the reveal shows the word as written', () => {
+    expect(revealLetters('Monday')).toEqual(['M', 'o', 'n', 'd', 'a', 'y']);
+    expect(revealLetters('cat')).toEqual(['c', 'a', 't']);
   });
 });

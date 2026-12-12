@@ -8,7 +8,7 @@ import { useChoice, useSpeakOnMount } from './use-choice';
 export type FeedTask = Extract<Task, { game: 'feed' }>;
 export type FeedProps = Omit<GameProps, 'task'> & { task: FeedTask };
 
-const ITEM = 110;
+const ITEM = 96;
 
 /** "Feed the companion": hear "I want the red apple!", tap the floating item to feed it. */
 export function Feed({ task, onResult, speak, onLookup, companionKind }: FeedProps) {
@@ -18,7 +18,7 @@ export function Feed({ task, onResult, speak, onLookup, companionKind }: FeedPro
     correct,
     onResult,
     speak,
-    yes: `Yum! ${task.word.en}`,
+    yes: task.yes,
     correctText: task.answerText,
   });
 
@@ -34,7 +34,10 @@ export function Feed({ task, onResult, speak, onLookup, companionKind }: FeedPro
       <div class="game-prompt feed-prompt">
         <div class={`feed-companion ${face}`}>
           <img src={companionSrc(companionKind ?? 'cat')} alt="" draggable={false} />
-          <span class="feed-mouth" />
+          {/* The mouth sits in the bottom third of the companion's box, whatever the picture. */}
+          <span class="feed-mouth-zone">
+            <span class="feed-mouth" />
+          </span>
         </div>
         <div class="feed-bubble">
           <button type="button" class="listen-again" aria-label="listen" onClick={() => speak(task.speak)}>
@@ -51,7 +54,9 @@ export function Feed({ task, onResult, speak, onLookup, companionKind }: FeedPro
             class={`feed-item lane-${i} ${cls(i)} ${itemClass(i)}`.trim()}
             onClick={() => tap(i)}
           >
-            <ImageCue cue={o.cue} size={ITEM} src={defaultSrc} />
+            <span class="feed-pic">
+              <ImageCue cue={o.cue} size={ITEM} src={defaultSrc} />
+            </span>
           </button>
         ))}
       </div>

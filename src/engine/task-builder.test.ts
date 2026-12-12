@@ -5,7 +5,7 @@ import { seeded } from './rng';
 import type { Slot } from './scheduler';
 import { introFor } from '../screens/Introduce';
 import { buildTask, wordGloss } from './task-builder';
-import { sentencesFor } from './sentences';
+import { heDef, sentencesFor } from './sentences';
 
 const c = content as unknown as Content;
 const ids = c.levels.flatMap((l) => l.words).map((w) => w.id);
@@ -435,29 +435,12 @@ describe('buildTask', () => {
       if (t.game !== 'feed') throw new Error(t.game);
       return t;
     };
-    const FEEDABLE = (id: string) => {
-      const w = byId.get(id)!;
-      return w.pos === 'noun' && !w.tags?.some((t) => ['person', 'day', 'time', 'place'].includes(t));
-    };
+    const isFood = (image: string) => words.find((w) => w.image === image)!.tags?.includes('food') === true;
 
-    it('level-1 noun: "I want the cat!" with 4 items, exactly one correct (the cat), no tints', () => {
-      for (let sd = 0; sd < 20; sd++) {
-        const t = feedTask('cat', sd);
-        expect(t.speak).toBe('I want the cat!');
-        expect(t.he).toBe('אני רוצה את החתול!');
-        expect(t.answerText).toBe('cat');
-        expect(t.items).toHaveLength(4);
-        expect(t.items.filter((o) => o.correct)).toHaveLength(1);
-        expect(t.items.find((o) => o.correct)!.cue.image).toBe(byId.get('cat')!.image);
-        for (const o of t.items) expect(o.cue.tint).toBeUndefined();
-        expect(new Set(t.items.map((o) => o.cue.image)).size).toBe(4);
-      }
-    });
-
-    it('level >= 2 noun with a seen adjective: "I want the red apple!", tinted target, gendered Hebrew', () => {
+    it('with seen colours: "I want the red apple!", one wrong item is the same food in another colour, two are other foods', () => {
       const adjs = new Set<string>();
       for (let sd = 0; sd < 40; sd++) {
-        for (const id of ['apple', 'banana']) {
+        for (const id of ['apple', 'banana', 'cake']) {
           const t = feedTask(id, sd);
           const w = byId.get(id)!;
           const m = /^I want the (\w+) (\w+)!$/.exec(t.speak);
@@ -467,53 +450,70 @@ describe('buildTask', () => {
           adjs.add(adj.id);
           expect(seen.has(adj.id)).toBe(true);
           const adjHe = w.gender === 'f' ? (adj.heF ?? adj.he) : adj.he;
-          expect(t.he).toBe(`אני רוצה את ה${w.he} ה${adjHe}!`);
-          expect(t.answerText).toBe(`${adj.en} ${w.en}`);
+          expect(t.he).toBe(`אני רוצה את ${heDef(w.he)} ${heDef(adjHe)}!`);
+          expect(t.yes).toBe(`Yum! The ${adj.en} ${w.en}!`);
+          expect(t.answerText).toBe(`The ${adj.en} ${w.en}!`);
+          expect(t.items).toHaveLength(4);
           const right = t.items.filter((o) => o.correct);
           expect(right).toHaveLength(1);
           expect(right[0].cue).toEqual({ image: w.image, tint: adj.image.replace('swatch:', '') });
-          // no distractor looks the same as the answer
-          const keys = t.items.map((o) => `${o.cue.image}|${o.cue.tint ?? ''}`);
-          expect(new Set(keys).size).toBe(4);
-          for (const o of t.items) expect(o.cue.tint, 'every item tinted').toBeTruthy();
+          const wrong = t.items.filter((o) => !o.correct);
+          const sameFood = wrong.filter((o) => o.cue.image === w.image);
+          expect(sameFood, 'exactly one same food in another colour').toHaveLength(1);
+          expect(sameFood[0].cue.tint).not.toBe(right[0].cue.tint);
+          const otherFoods = wrong.filter((o) => o.cue.image !== w.image);
+          expect(otherFoods).toHaveLength(2);
+          expect(new Set(otherFoods.map((o) => o.cue.image)).size).toBe(2);
+          for (const o of t.items) {
+            expect(isFood(o.cue.image)).toBe(true);
+            expect(o.cue.tint, 'every item tinted').toBeTruthy();
+          }
         }
       }
       expect(adjs.size).toBeGreaterThan(1);
     });
 
-    it('banana (feminine) uses the feminine adjective form', () => {
-      const t = feedTask('banana', 3, new Set(['banana', 'apple', 'cake', 'egg', 'red']));
-      expect(t.speak).toBe('I want the red banana!');
-      expect(t.he).toBe(`אני רוצה את הבננה ה${byId.get('red')!.heF}!`);
+    it('banana (feminine) uses the feminine adjective form; pink takes the doubled ו', () => {
+      const t = feedTask('banana', 3, new Set(['banana', 'apple', 'cake', 'egg', 'red', 'blue']));
+      expect(t.speak).toMatch(/^I want the (red|blue) banana!$/);
+      for (let sd = 0; sd < 30; sd++) {
+        const p = feedTask('banana', sd, new Set(['banana', 'apple', 'cake', 'pink', 'blue']));
+        if (p.speak === 'I want the pink banana!') {
+          expect(p.he).toBe('אני רוצה את הבננה הוורודה!');
+          return;
+        }
+      }
+      throw new Error('pink never picked');
     });
 
-    it('no seen adjective: plain "I want the apple!"', () => {
-      const t = feedTask('apple', 1, new Set(['apple', 'banana', 'cake', 'egg']));
-      expect(t.speak).toBe('I want the apple!');
-      expect(t.he).toBe('אני רוצה את התפוח!');
-      for (const o of t.items) expect(o.cue.tint).toBeUndefined();
-    });
-
-    it('uncountable nouns are never tinted ("the blue rain")', () => {
-      for (let sd = 0; sd < 10; sd++) {
-        const t = feedTask('rain', sd);
-        expect(t.speak).toBe('I want the rain!');
+    it('fewer than two seen colours: plain "I want the apple!" with three other foods', () => {
+      for (const seenSet of [new Set(['apple', 'banana', 'cake', 'egg']), new Set(['apple', 'banana', 'cake', 'egg', 'red'])]) {
+        const t = feedTask('apple', 1, seenSet);
+        expect(t.speak).toBe('I want the apple!');
+        expect(t.yes).toBe('Yum! The apple!');
+        expect(t.answerText).toBe('The apple!');
+        expect(t.he).toBe('אני רוצה את התפוח!');
+        expect(t.items).toHaveLength(4);
+        for (const o of t.items) {
+          expect(o.cue.tint).toBeUndefined();
+          expect(isFood(o.cue.image)).toBe(true);
+        }
+        expect(new Set(t.items.map((o) => o.cue.image)).size).toBe(4);
       }
     });
 
-    it('fillers are feedable nouns, seen ones first; the item itself is the only correct one', () => {
+    it('uncountable food is never tinted ("the red milk")', () => {
+      for (let sd = 0; sd < 10; sd++) expect(feedTask('milk', sd).speak).toBe('I want the milk!');
+    });
+
+    it('fillers are seen foods first', () => {
       const few = new Set(['apple', 'banana', 'cake', 'egg', 'cat']);
       for (let sd = 0; sd < 20; sd++) {
         const t = feedTask('apple', sd, few);
-        const others = t.items.filter((o) => !o.correct).map((o) => words.find((w) => w.image === o.cue.image)!.id);
-        for (const id of others) {
-          expect(FEEDABLE(id), id).toBe(true);
+        for (const o of t.items.filter((x) => !x.correct)) {
+          const id = words.find((w) => w.image === o.cue.image)!.id;
           expect(few.has(id), `${id} should be a seen filler`).toBe(true);
         }
-      }
-      for (let sd = 0; sd < 20; sd++) {
-        const t = feedTask('sun', sd);
-        for (const o of t.items) expect(FEEDABLE(words.find((w) => w.image === o.cue.image)!.id)).toBe(true);
       }
     });
   });
@@ -587,6 +587,15 @@ describe('buildTask', () => {
         }
       }
     });
+  });
+
+  it('hear-and-tap Hebrew uses heDef: "הקישי על הוורוד"', () => {
+    const t = buildTask(slot({ itemId: 'pink', game: 'hear-and-tap' }), c, seen, seeded(1), true);
+    if (t.game !== 'hear-and-tap') throw new Error();
+    expect(t.he).toBe('הקישי על הוורוד');
+    const r = buildTask(slot({ itemId: 'red', game: 'hear-and-tap' }), c, seen, seeded(1), true);
+    if (r.game !== 'hear-and-tap') throw new Error();
+    expect(r.he).toBe('הקישי על האדום');
   });
 });
 

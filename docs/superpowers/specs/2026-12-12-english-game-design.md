@@ -108,11 +108,13 @@ Vocabulary
 - **Picture match**: hear/see a word, tap the right picture of 3–4.
 - **Word match**: see a picture, tap the right word of 3–4.
 - **Memory pairs** (delivered): flip cards, match picture to word (3 pairs;
-  4 pairs in the hardest mode; at most 2 mismatches counts as correct).
+  4 pairs in the hardest mode; at most pairs − 1 mismatches counts as
+  correct).
 - **Hear and tap**: a scene with several objects; "tap the black cat".
 - **Feed the companion** (delivered): the companion says "I want the red
-  apple!" (heard, not written); she taps the right one of 4 floating items to
-  feed it. Audio only.
+  apple!" (heard, not written); she taps the right one of 4 bobbing foods to
+  feed it (one wrong item is the same food in another colour). Food words
+  only; audio only.
 
 Grammar / sentences
 - **Build the sentence**: drag word tiles into order to match a picture

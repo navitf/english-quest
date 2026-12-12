@@ -4,7 +4,7 @@ import { ImageCue } from '../ui/ImageCue';
 import { Keyboard } from '../ui/Keyboard';
 import { defaultSrc } from '../ui/image-src';
 import { RESULT_DELAY_MS } from './feedback';
-import { allRight, letterMarks } from './type-word';
+import { allRight, letterMarks, revealLetters } from './type-word';
 import type { GameProps, Task } from './types';
 import { useSpeakOnMount, useTimeouts } from './use-choice';
 
@@ -23,6 +23,7 @@ export function TypeWord({ task, onResult, speak, onLookup }: TypeWordProps) {
   const word = task.word.en;
   useSpeakOnMount(speak, word);
   const later = useTimeouts();
+  // Typed and compared in lowercase; the reveal shows the word as written ("Monday").
   const answer = word.toLowerCase().split('');
   const [typed, setTyped] = useState<string[]>([]);
   const [phase, setPhase] = useState<Phase>('typing');
@@ -73,7 +74,7 @@ export function TypeWord({ task, onResult, speak, onLookup }: TypeWordProps) {
       </div>
       <div class="answer-row type-word-slots">
         {phase === 'reveal'
-          ? answer.map((ch, i) => (
+          ? revealLetters(word).map((ch, i) => (
               <span key={`r${i}`} class="slot slot-filled glow">
                 {ch}
               </span>

@@ -6,7 +6,7 @@ export interface Word {
   pos: Pos;
   gender?: 'm' | 'f'; // nouns only
   heF?: string; // adjectives and verbs (present): feminine Hebrew form
-  tags?: string[]; // nouns: 'animate' (animals, people), 'person' (people), 'day' (Sunday…Saturday), 'time' (today, morning, night), 'place'
+  tags?: string[]; // nouns: 'animate' (animals, people), 'person' (people), 'day' (Sunday…Saturday), 'time' (today, morning, night), 'place', 'food' (things the companion can eat)
   enS?: string; // verbs: third person singular ("runs")
   enIng?: string; // verbs: "running"
   enEd?: string; // verbs: regular past ("walked")
