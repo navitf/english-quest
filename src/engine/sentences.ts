@@ -23,9 +23,13 @@ export function fillTemplate(
 ): { en: string[]; he: string } {
   const noun = fill['NOUN'];
   const feminine = noun?.gender === 'f';
-  const en = t.en.map((tok) => {
+  const en = t.en.map((tok, i) => {
     const m = /^\{(\w+)(\+s)?\}$/.exec(tok);
-    if (!m) return tok;
+    if (!m) {
+      const next = /^\{(\w+)(?:\+s)?\}$/.exec(t.en[i + 1] ?? '');
+      if (tok === 'a' && next?.[1] === 'NOUN' && /^[aeiou]/i.test(fill['NOUN']?.en ?? '')) return 'an';
+      return tok;
+    }
     const w = fill[m[1]];
     return m[2] && !isUncountable(w) ? pluralEn(w) : w.en;
   });

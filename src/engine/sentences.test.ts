@@ -28,7 +28,11 @@ describe('sentencesFor', () => {
     expect(find('p2-the-noun-is-color', 'The cat is red.')!.he).toBe('החתול הוא אדום');
   });
   it('irregular plural: I like fish', () => {
-    expect(find('p3-i-have-i-like', 'I like fish.')).toBeDefined();
+    const s = find('p3-i-have-i-like', 'I like fish.')!;
+    expect(s).toBeDefined();
+    expect(s.he).toBe('אני אוהבת דגים');
+    expect(s.cue.count).toBe(3);
+    expect(all('p3-i-have-i-like').some((x) => x.text.includes('fishs'))).toBe(false);
   });
   it('I like apples / אני אוהבת תפוחים with count 3', () => {
     const s = find('p3-i-have-i-like', 'I like apples.')!;
@@ -40,6 +44,22 @@ describe('sentencesFor', () => {
     const s = find('p3-i-have-i-like', 'I like milk.')!;
     expect(s.he).toBe('אני אוהבת חלב');
     expect(s.cue.count).toBeUndefined();
+  });
+  it('uses "an" before vowel-initial nouns', () => {
+    const a = find('p3-i-have-i-like', 'I have an apple.')!;
+    expect(a.he).toBe('יש לי תפוח');
+    expect(a.en).toEqual(['I', 'have', 'an', 'apple']);
+    const e = find('p1-it-is-a', 'It is an egg.')!;
+    expect(e.he).toBe('זאת ביצה');
+  });
+  it('never generates "a" before a vowel-initial word', () => {
+    for (const p of c.levels.flatMap((l) => l.patterns)) {
+      for (const s of sentencesFor(p, c, 3)) {
+        s.en.forEach((tok, i) => {
+          if (tok === 'a') expect(s.en[i + 1]).not.toMatch(/^[aeiou]/i);
+        });
+      }
+    }
   });
   it('only uses words with level <= maxLevel', () => {
     expect(sentencesFor(pat('p2-the-noun-is-color'), c, 1)).toEqual([]);
