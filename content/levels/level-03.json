@@ -56,6 +56,7 @@
       "pos": "noun",
       "gender": "f",
       "hePlural": "עוגות",
+      "likesSingular": true,
       "image": "emoji:1f370",
       "level": 3
     },
@@ -86,6 +87,7 @@
       "pos": "noun",
       "gender": "f",
       "hePlural": "פיצות",
+      "likesSingular": true,
       "image": "emoji:1f355",
       "level": 3
     },

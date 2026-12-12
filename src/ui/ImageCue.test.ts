@@ -22,6 +22,9 @@ describe('ImageCue', () => {
     expect(out).toContain('-webkit-mask-image:url(/img/1f408.svg)');
     expect(out).toMatch(/background:\s*#111111/);
     expect(out).toContain('#e9eee7');
+    // outline on a wrapper around the masked silhouette (I8)
+    expect(out).toContain('filter:drop-shadow(0 0 2px #0006)');
+    expect(out.indexOf('filter:')).toBeLessThan(out.indexOf('mask-image'));
   });
   it('swatch renders the color and no img', () => {
     const out = html({ image: 'swatch:#d62828' });

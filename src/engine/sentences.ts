@@ -16,6 +16,8 @@ export function pluralEn(w: Word): string {
 }
 
 const isUncountable = (w: Word) => w.countable === false;
+/** `{NOUN+s}` renders singular (en and he) for uncountables and for likesSingular nouns (pizza, cake). */
+const staysSingular = (w: Word) => isUncountable(w) || w.likesSingular === true;
 
 export function fillTemplate(
   t: Template,
@@ -31,14 +33,14 @@ export function fillTemplate(
       return tok;
     }
     const w = fill[m[1]];
-    return m[2] && !isUncountable(w) ? pluralEn(w) : w.en;
+    return m[2] && !staysSingular(w) ? pluralEn(w) : w.en;
   });
   const he = t.he.replace(/\{(\w+)(\+s)?\}/g, (_, name: string, plus?: string) => {
     if (name === 'ZE') return feminine ? 'זאת' : 'זה';
     if (name === 'HU') return feminine ? 'היא' : 'הוא';
     const w = fill[name];
     if (name === 'ADJ') return feminine ? (w.heF ?? w.he) : w.he;
-    return plus && !isUncountable(w) ? (w.hePlural ?? w.he) : w.he;
+    return plus && !staysSingular(w) ? (w.hePlural ?? w.he) : w.he;
   });
   return { en, he };
 }
@@ -65,7 +67,7 @@ export function sentencesFor(pattern: Pattern, content: Content, maxLevel: numbe
       const adj = fill['ADJ'];
       const cue: Cue = { image: noun?.image ?? combo[0].image };
       if (adj) cue.tint = adj.image.replace(/^swatch:/, '');
-      if (plural && noun && !isUncountable(noun)) cue.count = 3;
+      if (plural && noun && !staysSingular(noun)) cue.count = 3;
       out.push({
         patternId: pattern.id,
         templateIndex,

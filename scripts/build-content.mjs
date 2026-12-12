@@ -24,6 +24,8 @@ function validateWord(file, w, i, level) {
   if (w.gender !== undefined && !['m', 'f'].includes(w.gender)) fail(file, `${f}.gender`, "must be 'm' or 'f'");
   for (const k of ['heF', 'hePlural', 'plural']) if (w[k] !== undefined && !isStr(w[k])) fail(file, `${f}.${k}`, 'must be a non-empty string');
   if (w.countable !== undefined && typeof w.countable !== 'boolean') fail(file, `${f}.countable`, 'must be boolean');
+  if (w.likesSingular !== undefined && typeof w.likesSingular !== 'boolean') fail(file, `${f}.likesSingular`, 'must be boolean');
+  if (w.likesSingular !== undefined && w.pos !== 'noun') fail(file, `${f}.likesSingular`, 'is for nouns only');
 }
 
 function validatePattern(file, p, i, level) {

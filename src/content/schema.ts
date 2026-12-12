@@ -9,6 +9,7 @@ export interface Word {
   hePlural?: string; // countable nouns
   plural?: string; // English irregular plural (e.g. "fish")
   countable?: boolean; // default true for nouns
+  likesSingular?: boolean; // "I like {NOUN+s}" stays singular: "I like pizza" / "אני אוהבת פיצה"
   image: string; // "emoji:1f408" | "swatch:#d62828"
   level: number;
 }

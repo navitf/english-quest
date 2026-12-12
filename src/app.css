@@ -99,6 +99,20 @@ button {
   cursor: default;
 }
 
+.load-error {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 0 16px;
+  text-align: center;
+  font-family: Nunito, system-ui, sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+}
+
 .loading {
   height: 100%;
   display: flex;
@@ -130,11 +144,16 @@ button {
 }
 
 .hint-bubble {
+  /* Opens downward from the top-right ear button so long sentences stay on screen. */
   position: absolute;
-  bottom: calc(100% + 12px);
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
+  top: calc(100% + 12px);
+  right: 0;
+  width: max-content;
+  max-width: min(70vw, 560px);
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-align: right;
+  line-height: 1.35;
   padding: 10px 18px;
   border-radius: 18px;
   background: #fffbe6;

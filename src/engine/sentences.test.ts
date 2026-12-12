@@ -39,6 +39,19 @@ describe('sentencesFor', () => {
     expect(s.he).toBe('אני אוהבת תפוחים');
     expect(s.cue.count).toBe(3);
   });
+  it('likesSingular nouns stay singular in "I like": I like pizza / אני אוהבת פיצה', () => {
+    for (const [en, he] of [
+      ['pizza', 'פיצה'],
+      ['cake', 'עוגה'],
+    ]) {
+      const s = find('p3-i-have-i-like', `I like ${en}.`)!;
+      expect(s, en).toBeDefined();
+      expect(s.he).toBe(`אני אוהבת ${he}`);
+      expect(s.cue.count).toBeUndefined();
+    }
+    expect(find('p3-i-have-i-like', 'I like pizzas.')).toBeUndefined();
+    expect(find('p3-i-have-i-like', 'I have a pizza.')!.he).toBe('יש לי פיצה');
+  });
   it('uncountable excluded from countable template but allowed with +s', () => {
     expect(find('p3-i-have-i-like', 'I have a milk.')).toBeUndefined();
     const s = find('p3-i-have-i-like', 'I like milk.')!;
