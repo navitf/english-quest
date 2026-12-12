@@ -208,4 +208,43 @@ describe('composeRound', () => {
     const p = progress([...words1, 'p1-it-is-a'].map((id) => seen(id, { notBeforeRound: 9 })), 1, 3);
     expect(composeRound(p, content, now, seeded(1), true)).toEqual([]);
   });
+
+  it('introduces unseen spelling for lower-level words after the current level is seen', () => {
+    // L2 items seen (not weak, not spelling-ready) so the new pool reaches spelling, which ranks after them.
+    const p = progress(
+      [
+        ...words1.map((id) => seen(id, { strength: 0.8 })),
+        ...[...words2, 'p2-the-noun-is-color'].map((id) => seen(id, { strength: 0.5 })),
+      ],
+      2,
+    );
+    const slots = composeRound(p, content, now, seeded(4), true);
+    const intro = slots.filter((s) => s.introduce);
+    expect(intro.length).toBeGreaterThan(0);
+    for (const s of intro) {
+      expect(s.kind).toBe('spelling');
+      expect(words1.map(spellingId)).toContain(s.itemId);
+    }
+  });
+
+  it('backfills a thin pool to at least 3 distinct items', () => {
+    const levelIds = [...words1, 'p1-it-is-a'];
+    const p = progress([
+      ...levelIds.map((id) => seen(id, { strength: 0.9 })),
+      ...words1.map((id) => seen(spellingId(id), { strength: 0.9 })),
+    ]);
+    const slots = composeRound(p, content, now, seeded(6), true);
+    expect(slots).toHaveLength(ROUND_SIZE);
+    expect(ids(slots).size).toBeGreaterThanOrEqual(3);
+    expectNoTriples(slots);
+  });
+
+  it('weak gate ignores spelling items', () => {
+    const p = progress([
+      ...['cat', 'dog', 'bird'].map((id) => seen(id, { strength: 0.65 })),
+      ...['cat', 'dog', 'bird'].map((id) => seen(spellingId(id), { strength: 0.3 })),
+    ]);
+    const slots = composeRound(p, content, now, seeded(8), true);
+    expect(slots.some((s) => s.introduce)).toBe(true);
+  });
 });

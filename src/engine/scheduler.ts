@@ -22,6 +22,7 @@ const MAX_REVIEW = 4;
 const MAX_NOT_SOLID = 3;
 const MAX_NEW = 2;
 const MAX_SOLID = 1;
+const MIN_POOL = 3;
 const WEAK = 0.4;
 const WEAK_LIMIT = 3;
 const SPELLING_READY = 0.6;
@@ -90,13 +91,24 @@ function selectNotSolid(pool: Cand[], level: number, rnd: () => number): Cand[] 
   return weakestFirst(xs, rnd).slice(0, MAX_NOT_SOLID);
 }
 
-/** Unseen current-level items (words, then patterns, then spelling; content order), only while few are weak. */
+/**
+ * Unseen current-level words then patterns, then unseen spelling ids from any level <= current
+ * (content order), only while fewer than 3 current-level words/patterns are weak.
+ */
 function selectNew(pool: Cand[], all: Cand[], level: number): Cand[] {
-  const weak = all.filter((c) => c.level === level && c.state.seen && c.state.strength < WEAK).length;
+  const weak = all.filter(
+    (c) => c.level === level && c.kind !== 'spelling' && c.state.seen && c.state.strength < WEAK,
+  ).length;
   if (weak >= WEAK_LIMIT) return [];
-  const rank: Record<ItemKind, number> = { word: 0, pattern: 1, spelling: 2 };
-  const xs = pool.filter((c) => c.level === level && !c.state.seen);
-  return xs.sort((a, b) => rank[a.kind] - rank[b.kind]).slice(0, MAX_NEW);
+  const unseen = pool.filter((c) => !c.state.seen);
+  const current = (k: ItemKind) => unseen.filter((c) => c.kind === k && c.level === level);
+  const spelling = unseen.filter((c) => c.kind === 'spelling');
+  return [...current('word'), ...current('pattern'), ...spelling].slice(0, MAX_NEW);
+}
+
+/** Remaining seen items, weakest first, to bring a thin pool up to MIN_POOL. */
+function selectBackfill(pool: Cand[], have: number, rnd: () => number): Cand[] {
+  return weakestFirst(pool.filter((c) => c.state.seen), rnd).slice(0, Math.max(0, MIN_POOL - have));
 }
 
 function selectSolid(pool: Cand[], rnd: () => number): Cand[] {
@@ -192,6 +204,7 @@ export function composeRound(
   const solid = selectSolid(remaining(), rnd);
   // order: review, not-solid, new, solid
   chosen.push(...fresh, ...solid);
+  chosen.push(...selectBackfill(remaining(), chosen.length, rnd));
   if (chosen.length === 0) return [];
 
   const isNew = (c: Cand) => !c.state.seen;
