@@ -17,14 +17,17 @@ export interface ProgressView {
   round: number;
 }
 export const ROUND_SIZE = 10;
+/** A round shorter than this may give items a second task slot; otherwise each item appears once. */
+export const MIN_ROUND = 6;
 
 const MAX_REVIEW = 4;
 const MAX_NOT_SOLID = 3;
 const MAX_NEW = 2;
+/** When fewer than THIN_SEEN seen items exist, up to this many new items may enter instead of repeating. */
+const MAX_NEW_THIN = 4;
+const THIN_SEEN = 4;
 const MAX_SOLID = 1;
 const MIN_POOL = 5;
-/** Base cap on slots (introduce included) one item may take; raised for thin pools so rounds still fill. */
-const MAX_PER_ITEM = 3;
 /** Most balloon-hangman task slots in a round. */
 const MAX_HANGMAN = 3;
 const HANGMAN: GameId = 'balloon-hangman';
@@ -84,6 +87,9 @@ interface Cand extends Entry {
   state: ItemState;
 }
 
+/** A word and its spelling item belong to one family and never share a round. */
+const family = (id: string) => id.replace(/^spell:/, '');
+
 const weakestFirst = (xs: Cand[], rnd: () => number) =>
   shuffle(xs, rnd).sort((a, b) => a.state.strength - b.state.strength);
 
@@ -101,7 +107,7 @@ function selectNotSolid(pool: Cand[], level: number, rnd: () => number): Cand[] 
  * ascending; words before patterns within a level), then unseen spelling ids (content order),
  * only while fewer than 3 current-level words/patterns are weak.
  */
-function selectNew(pool: Cand[], all: Cand[], level: number): Cand[] {
+function selectNew(pool: Cand[], all: Cand[], level: number, limit: number): Cand[] {
   const weak = all.filter(
     (c) => c.level === level && c.kind !== 'spelling' && c.state.seen && c.state.strength < WEAK,
   ).length;
@@ -113,7 +119,7 @@ function selectNew(pool: Cand[], all: Cand[], level: number): Cand[] {
     .filter((c) => c.kind !== 'spelling' && c.level <= level)
     .sort((a, b) => rank(a) - rank(b) || a.level - b.level || kindRank(a) - kindRank(b));
   const spelling = unseen.filter((c) => c.kind === 'spelling');
-  return [...core, ...spelling].slice(0, MAX_NEW);
+  return [...core, ...spelling].slice(0, limit);
 }
 
 /** Remaining seen items, weakest first, to bring a thin pool up to MIN_POOL. */
@@ -132,23 +138,23 @@ interface Pending {
 }
 
 /**
- * Priority-ordered slot list: chosen items (new ones as introduce + one task), then cycling fill.
- * Caps: max(3, ceil(ROUND_SIZE / items)) slots per item and MAX_HANGMAN hangman task slots.
- * Games are provisional here (only hangman matters for ordering); `assignGames` picks them after
- * ordering. Stops at `size` or when no item can take another slot.
+ * Priority-ordered slot list: chosen items (new ones as introduce + one task), then, while the
+ * round is short and `taskCap` allows, a cycling fill. Caps: `taskCap` task slots per item
+ * (introduce slots not counted) and MAX_HANGMAN hangman task slots. Games are provisional here
+ * (only hangman matters for ordering); `assignGames` picks them after ordering.
  */
 function baseSequence(
   chosen: Cand[],
   isNew: (c: Cand) => boolean,
   options: Map<string, GameId[]>,
   size: number,
+  taskCap: number,
 ): Pending[] {
   const perItem = new Map<string, number>();
   const n = (k: string) => perItem.get(k) ?? 0;
-  const itemCap = Math.max(MAX_PER_ITEM, Math.ceil(ROUND_SIZE / Math.max(1, chosen.length)));
   let hangman = 0;
-  const task = (c: Cand, room = 1): Pending | null => {
-    if (n(c.id) + room > itemCap) return null;
+  const task = (c: Cand): Pending | null => {
+    if (n(c.id) + 1 > taskCap) return null;
     const opts = options.get(c.id)!.filter((g) => g !== HANGMAN || hangman < MAX_HANGMAN);
     if (opts.length === 0) return null;
     const game = opts.includes(HANGMAN) && opts.length === 1 ? HANGMAN : opts.find((g) => g !== HANGMAN)!;
@@ -162,9 +168,8 @@ function baseSequence(
   const inRound: Cand[] = [];
   for (const c of chosen) {
     if (isNew(c)) {
-      const t = task(c, 2); // needs room for its introduce slot too
+      const t = task(c);
       if (!t) continue;
-      perItem.set(c.id, n(c.id) + 1);
       seq.push({ item: c, introduce: true, game: options.get(c.id)![0] });
       newTasks.push(t);
       inRound.push(c);
@@ -259,31 +264,40 @@ export function composeRound(
   const eligible = all.filter((c) => c.state.notBeforeRound <= p.round && games.get(c.id)!.length > 0);
 
   const chosen: Cand[] = [];
-  const remaining = () => eligible.filter((c) => !chosen.includes(c));
-  const review = selectDueReview(remaining(), now, rnd);
-  chosen.push(...review);
+  const families = () => new Set(chosen.map((c) => family(c.id)));
+  const remaining = () => {
+    const fams = families();
+    return eligible.filter((c) => !fams.has(family(c.id)));
+  };
+  const seenCount = eligible.filter((c) => c.state.seen).length;
+  const newLimit = seenCount < THIN_SEEN ? MAX_NEW_THIN : MAX_NEW;
+  // order: review, not-solid, new, solid, backfill — each pick excludes families already chosen
+  chosen.push(...selectDueReview(remaining(), now, rnd));
   chosen.push(...selectNotSolid(remaining(), p.currentLevel, rnd));
-  const fresh = selectNew(remaining(), all, p.currentLevel);
-  const solid = selectSolid(remaining(), rnd);
-  // order: review, not-solid, new, solid
-  chosen.push(...fresh, ...solid);
+  chosen.push(...selectNew(remaining(), all, p.currentLevel, newLimit));
+  chosen.push(...selectSolid(remaining(), rnd));
   chosen.push(...selectBackfill(remaining(), chosen.length, rnd));
   if (chosen.length === 0) return [];
 
   const isNew = (c: Cand) => !c.state.seen;
   const picked = trimToFit(chosen, isNew);
-  // A single item cannot fill a round without 3-in-a-row: give it as many slots as the rules allow.
-  const size = picked.length >= 2 ? ROUND_SIZE : isNew(picked[0]) ? 1 : 2;
-  let base = baseSequence(picked, isNew, games, size);
-  // Caps (hangman, per item) can leave a round short: top up with more seen non-spelling items.
+  // A lone new item gets its introduce slot only (its task must come >= 2 slots later).
+  const size = picked.length >= 2 ? ROUND_SIZE : isNew(picked[0]) ? 1 : ROUND_SIZE;
+  // Each item once; a short round first widens the pool with more seen items (any family not
+  // already in the round), and only if still shorter than MIN_ROUND lets items appear twice.
   const extra = weakestFirst(
     eligible.filter((c) => c.state.seen && c.kind !== 'spelling' && !picked.includes(c)),
     rnd,
   );
+  let base = baseSequence(picked, isNew, games, size, 1);
   while (base.length < size && extra.length > 0) {
-    picked.push(extra.shift()!);
-    base = baseSequence(picked, isNew, games, size);
+    const fams = new Set(picked.map((c) => family(c.id)));
+    const next = extra.findIndex((c) => !fams.has(family(c.id)));
+    if (next < 0) break;
+    picked.push(extra.splice(next, 1)[0]);
+    base = baseSequence(picked, isNew, games, size, 1);
   }
+  if (base.length < Math.min(MIN_ROUND, size)) base = baseSequence(picked, isNew, games, size, 2);
   const ordered = arrange(base, true) ?? arrange(base, false);
   if (!ordered) throw new Error('composeRound: no valid slot order');
   return assignGames(ordered, games, rnd);

@@ -168,12 +168,16 @@ describe('round flow (integration)', () => {
         `max same-item/round=${Math.max(...rounds.map((r) => maxPerItem(r.slots)))}; final level ${p.currentLevel}`,
     );
     for (const r of rounds) {
-      expect(r.slots, `round ${r.round}`).toHaveLength(10); // all correct: no re-queues
+      // all correct: no re-queues; rounds are 6-10 slots, never padded with repeats
+      expect(r.slots.length, `round ${r.round}`).toBeGreaterThanOrEqual(6);
+      expect(r.slots.length, `round ${r.round}`).toBeLessThanOrEqual(10);
       expect(hangmen(r.slots), `round ${r.round}`).toBeLessThanOrEqual(3);
       // audio on: word items have 3 games, so no single game may fill the whole round
       expect(distinctGames(r.slots), `round ${r.round}`).toBeGreaterThanOrEqual(2);
-      const distinct = new Set(r.slots.map((s) => s.itemId)).size;
-      if (distinct >= 5) expect(maxPerItem(r.slots), `round ${r.round}`).toBeLessThanOrEqual(3);
+      // an item appears at most twice (introduce + task); a word and its spelling never share a round
+      expect(maxPerItem(r.slots), `round ${r.round}`).toBeLessThanOrEqual(2);
+      const fams = new Set(r.slots.map((s) => s.itemId.replace(/^spell:/, '')));
+      expect(fams.size, `round ${r.round}`).toBe(new Set(r.slots.map((s) => s.itemId)).size);
     }
     expect(p.currentLevel).toBeGreaterThanOrEqual(2);
     expect(introducedAt['p1-it-is-a']).toBeDefined();

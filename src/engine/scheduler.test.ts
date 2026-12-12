@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import rawContent from '../content/content.json';
 import type { Content } from '../content/schema';
-import { composeRound, materializeItems, ROUND_SIZE, type ProgressView, type Slot } from './scheduler';
+import { composeRound, materializeItems, MIN_ROUND, ROUND_SIZE, type ProgressView, type Slot } from './scheduler';
 import { newItem } from './srs';
 import { seeded } from './rng';
 import { spellingId, type ItemState } from './types';
@@ -34,17 +34,26 @@ function expectNoTriples(slots: Slot[]) {
     expect(same, `triple at ${i}: ${slots.map((s) => s.itemId).join(',')}`).toBe(false);
   }
 }
+const family = (id: string) => id.replace(/^spell:/, '');
+const taskCount = (slots: Slot[]) => {
+  const per = new Map<string, number>();
+  for (const s of slots) if (!s.introduce) per.set(s.itemId, (per.get(s.itemId) ?? 0) + 1);
+  return per;
+};
 /**
- * I1: <= 3 hangman task slots, <= max(3, ceil(10 / distinct items)) slots per item, no two
- * adjacent hangman slots when other slots exist.
+ * <= 3 hangman task slots; one task slot per item (two only when the round would otherwise be
+ * shorter than 6); a word and its spelling never share a round; no two adjacent hangman slots
+ * when other slots exist.
  */
 function expectCaps(slots: Slot[]) {
   const hangmen = slots.filter((s) => !s.introduce && s.game === 'balloon-hangman').length;
   expect(hangmen, `hangman x${hangmen}`).toBeLessThanOrEqual(3);
-  const per = new Map<string, number>();
-  for (const s of slots) per.set(s.itemId, (per.get(s.itemId) ?? 0) + 1);
-  const cap = Math.max(3, Math.ceil(ROUND_SIZE / per.size));
-  for (const [id, n] of per) expect(n, `${id} x${n}`).toBeLessThanOrEqual(cap);
+  const per = taskCount(slots);
+  const doubled = [...per.values()].some((n) => n > 1);
+  for (const [id, n] of per) expect(n, `${id} x${n}`).toBeLessThanOrEqual(2);
+  if (doubled) expect(slots.length, 'doubling only in rounds that would be < 6').toBeLessThanOrEqual(MIN_ROUND + 1);
+  const fams = slots.map((s) => family(s.itemId));
+  expect(new Set(fams).size, `word and its spelling in one round: ${fams.join(',')}`).toBe(ids(slots).size);
   const hang = (s: Slot) => !s.introduce && s.game === 'balloon-hangman';
   if (slots.some((s) => !hang(s))) {
     for (let i = 1; i < slots.length; i++) expect(hang(slots[i]) && hang(slots[i - 1]), `adjacent hangman at ${i}`).toBe(false);
@@ -77,22 +86,49 @@ const mixed = progress(
 );
 
 describe('composeRound', () => {
-  it('first round on fresh progress: 10 slots, exactly 2 distinct new items, each introduced before tasked', () => {
+  it('first round on fresh progress: 4 new words, each introduced once and tasked once (8 slots)', () => {
     const slots = composeRound(progress([]), content, now, seeded(1), true);
-    expect(slots).toHaveLength(ROUND_SIZE); // thin pool: per-item cap rises to ceil(10 / 2) = 5
-    expect(ids(slots).size).toBe(2);
+    expect(slots).toHaveLength(8);
+    expect(ids(slots).size).toBe(4);
     for (const id of ids(slots)) {
       expect(slots.filter((s) => s.itemId === id && s.introduce)).toHaveLength(1);
+      expect(slots.filter((s) => s.itemId === id && !s.introduce)).toHaveLength(1);
     }
     expectIntroducedBeforeTasked(slots);
-    expectNoTriples(slots);
+    expectCaps(slots);
+  });
+
+  it('a rich pool never shows the same item twice in a round', () => {
+    const p = progress(
+      [...words1, ...words2, 'p1-it-is-a', 'p2-the-noun-is-color'].map((id) => seen(id, { strength: 0.5, due: now - 1 })),
+      2,
+    );
+    for (let seed = 0; seed < 30; seed++) {
+      const slots = composeRound(p, content, now, seeded(seed), true);
+      expect(slots).toHaveLength(ROUND_SIZE);
+      expect(ids(slots).size).toBe(ROUND_SIZE);
+      expect(slots.some((s) => s.introduce)).toBe(false);
+    }
+  });
+
+  it('a word and its spelling never share a round', () => {
+    const p = progress([
+      ...words1.map((id) => seen(id, { strength: 0.65, due: now - 1 })),
+      ...words1.map((id) => seen(spellingId(id), { strength: 0.3, due: now - 1 })),
+    ]);
+    for (let seed = 0; seed < 30; seed++) {
+      const slots = composeRound(p, content, now, seeded(seed), true);
+      expectCaps(slots);
+      expect(slots.some((s) => s.kind === 'spelling')).toBe(true);
+    }
   });
 
   it('never three consecutive slots on the same item', () => {
     for (let seed = 0; seed < 50; seed++) {
       for (const p of [progress([]), mixed]) {
         const slots = composeRound(p, content, now, seeded(seed), seed % 2 === 0);
-        expect(slots).toHaveLength(ROUND_SIZE);
+        expect(slots.length).toBeGreaterThanOrEqual(MIN_ROUND);
+        expect(slots.length).toBeLessThanOrEqual(ROUND_SIZE);
         expectNoTriples(slots);
         expectCaps(slots);
         expectIntroducedBeforeTasked(slots);
@@ -103,7 +139,7 @@ describe('composeRound', () => {
   it('no new items when 3 weak items exist in the current level', () => {
     const p = progress(words1.slice(0, 3).map((id) => seen(id, { strength: 0.3 })));
     const slots = composeRound(p, content, now, seeded(7), true);
-    expect(slots).toHaveLength(ROUND_SIZE); // 3-item pool: per-item cap ceil(10 / 3) = 4
+    expect(slots).toHaveLength(MIN_ROUND); // 3-item pool: each item twice so the round reaches 6
     expect(slots.some((s) => s.introduce)).toBe(false);
     expect(ids(slots)).toEqual(new Set(words1.slice(0, 3)));
     // with only 2 weak, new items are allowed again
@@ -119,7 +155,8 @@ describe('composeRound', () => {
     );
     const slots = composeRound(p, content, now, seeded(3), true);
     const chosenL1 = [...ids(slots)].filter((id) => words1.includes(id));
-    expect(new Set(chosenL1)).toEqual(new Set([words1[1], words1[4], words1[2], words1[5]]));
+    // the 4 weakest due words are the review picks; the others may join as pool-widening extras
+    expect(chosenL1).toEqual(expect.arrayContaining([words1[1], words1[4], words1[2], words1[5]]));
     expect(slots[0].itemId).toBe(words1[1]);
     expect(slots[0].introduce).toBe(false);
     // the remaining picks are level-2 new items
@@ -298,14 +335,12 @@ describe('composeRound', () => {
     }
   });
 
-  it('a pool of >= 5 items never repeats one item more than 3 times', () => {
+  it('a pool of >= 6 items gives every item exactly one task slot', () => {
     for (let seed = 0; seed < 30; seed++) {
       for (const p of [mixed, progress(words1.slice(0, 6).map((id) => seen(id, { strength: 0.5 })))]) {
         const slots = composeRound(p, content, now, seeded(seed), true);
-        expect(ids(slots).size).toBeGreaterThanOrEqual(5);
-        const per = new Map<string, number>();
-        for (const s of slots) per.set(s.itemId, (per.get(s.itemId) ?? 0) + 1);
-        expect(Math.max(...per.values())).toBeLessThanOrEqual(3);
+        expect(ids(slots).size).toBeGreaterThanOrEqual(6);
+        expect(Math.max(...taskCount(slots).values())).toBe(1);
       }
     }
   });

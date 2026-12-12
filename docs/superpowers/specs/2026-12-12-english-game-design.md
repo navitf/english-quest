@@ -211,8 +211,13 @@ Round composition (8–12 tasks):
 - ~30% items from the current level not yet solid,
 - ~20% new items, only if fewer than 3 items in the current level are weak,
 - ~10% race / fun with solid items.
-- Never more than 2 new items in one round. Never more than 2 consecutive
-  tasks on the same item.
+- Never more than 2 new items in one round (up to 4 when fewer than 4 items
+  have been seen yet, so early rounds introduce words instead of repeating
+  them). Never more than 2 consecutive tasks on the same item.
+- Each item appears at most once per round (plus its introduce card). A word
+  and its spelling never share a round. A round is 6–10 tasks; when the pool
+  is too thin to reach 6 distinct tasks, items may appear twice. (Changed
+  2026-12-12 after the parent's first test: too many repeats of one word.)
 
 Difficulty within a task adapts by **mode**:
 - Mode A (easiest): 2–3 choices, picture + audio + text.
