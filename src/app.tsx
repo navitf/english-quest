@@ -6,6 +6,8 @@ import { seeded } from './engine/rng';
 import type { Slot } from './engine/scheduler';
 import { buildTask } from './engine/task-builder';
 import { GameView } from './games/GameView';
+import { Coloring } from './screens/Coloring';
+import { Gallery } from './screens/Gallery';
 import { Home } from './screens/Home';
 import { Parent } from './screens/Parent';
 import { ParentGate } from './screens/ParentGate';
@@ -18,7 +20,17 @@ import { loadProgress, saveProgress, type Progress } from './storage/progress-st
 
 const content = rawContent as unknown as Content;
 
-export type Screen = 'loading' | 'load-error' | 'welcome' | 'home' | 'round' | 'reward' | 'gate' | 'parent';
+export type Screen =
+  | 'loading'
+  | 'load-error'
+  | 'welcome'
+  | 'home'
+  | 'round'
+  | 'reward'
+  | 'gate'
+  | 'parent'
+  | 'gallery'
+  | 'coloring';
 
 function makeAudio(): Promise<AudioProvider> {
   if (typeof window === 'undefined' || typeof window.speechSynthesis === 'undefined') {
@@ -76,6 +88,7 @@ function MainApp() {
   const [progress, setProgressState] = useState<Progress | null>(null);
   const [audio, setAudio] = useState<AudioProvider>(nullAudio);
   const [reward, setReward] = useState<RewardInfo | null>(null);
+  const [pageId, setPageId] = useState<string | null>(null);
 
   const setProgress = useCallback((p: Progress) => {
     setProgressState(p);
@@ -134,6 +147,32 @@ function MainApp() {
           onPickTopic={(level) => setProgress({ ...progress, currentLevel: level })}
           onParentGate={() => setScreen('gate')}
           onMoveItem={(id, x, y) => setProgress({ ...progress, room: { ...progress.room, [id]: { x, y } } })}
+          onColouring={() => setScreen('gallery')}
+        />
+      );
+    case 'gallery':
+      return (
+        <Gallery
+          progress={progress}
+          onPick={(id) => {
+            setPageId(id);
+            setScreen('coloring');
+          }}
+          onBack={() => setScreen('home')}
+        />
+      );
+    case 'coloring':
+      if (!pageId) return <div class="loading">…</div>;
+      return (
+        <Coloring
+          key={pageId}
+          pageId={pageId}
+          fills={progress.art[pageId] ?? {}}
+          onDone={(fills) => {
+            setProgress({ ...progress, art: { ...progress.art, [pageId]: fills } });
+            setScreen('gallery');
+          }}
+          onBack={() => setScreen('gallery')}
         />
       );
     case 'round':

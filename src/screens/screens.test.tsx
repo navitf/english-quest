@@ -11,6 +11,8 @@ import { newItem } from '../engine/srs';
 import rawContent from '../content/content.json';
 import type { Content } from '../content/schema';
 import { Room } from '../room/Room';
+import { Gallery } from './Gallery';
+import { Coloring } from './Coloring';
 import { he } from '../i18n/he';
 import { defaultProgress } from '../storage/progress-store';
 import type { AudioProvider } from '../audio/audio-provider';
@@ -48,6 +50,7 @@ describe('Home', () => {
         onPickTopic={() => {}}
         onParentGate={() => {}}
         onMoveItem={() => {}}
+        onColouring={() => {}}
       />,
     );
 
@@ -64,6 +67,25 @@ describe('Home', () => {
     expect(html).toContain('Rosie');
     expect(html).toContain('17');
     expect(html).toMatch(/<button[^>]*>Play<\/button>/);
+  });
+
+  it('shows the Colouring button only once a colouring page is unlocked', () => {
+    const withPage = (unlocked: string[]) =>
+      render(
+        <Home
+          progress={{ ...progress, unlocked }}
+          content={rawContent as unknown as Content}
+          audio={audio(true)}
+          onPlay={() => {}}
+          onPickTopic={() => {}}
+          onParentGate={() => {}}
+          onMoveItem={() => {}}
+          onColouring={() => {}}
+        />,
+      );
+    expect(home(true)).not.toContain('Colouring');
+    expect(withPage(['rug', 'lamp'])).not.toContain('Colouring');
+    expect(withPage(['rug', 'lamp', 'page-cat'])).toMatch(/<button[^>]*>Colouring<\/button>/);
   });
 
   it('shows the noVoice note only when audio is unavailable', () => {
@@ -120,6 +142,44 @@ describe('Room', () => {
     expect(html).toContain('left:10%');
     expect(html).toContain('Mitzi');
     expect(render(<Room progress={defaultProgress(1)} onMove={() => {}} />)).not.toContain('room-item');
+  });
+
+  it('renders a frame per coloured page, positioned like items', () => {
+    const p = {
+      ...defaultProgress(1),
+      unlocked: ['rug', 'page-cat', 'page-flower', 'page-dog'],
+      room: { 'page-cat': { x: 33, y: 44 } },
+      art: { 'page-cat': { '0': '#d62828' }, 'page-flower': { '2': '#1d4ed8' }, 'page-dog': {} },
+    };
+    const html = render(<Room progress={p} onMove={() => {}} />);
+    expect(html.match(/class="room-frame"/g)).toHaveLength(2);
+    expect(html).toContain('left:33%');
+    expect(html.match(/class="room-item"/g)).toHaveLength(1);
+  });
+});
+
+describe('Gallery', () => {
+  it('shows only unlocked pages, with a Back button', () => {
+    const p = { ...defaultProgress(1), unlocked: ['rug', 'page-cat', 'page-dog'] };
+    const html = render(<Gallery progress={p} onPick={() => {}} onBack={() => {}} />);
+    expect(html.match(/class="gallery-page"/g)).toHaveLength(2);
+    expect(html).toContain('aria-label="Cat"');
+    expect(html).toContain('aria-label="Dog"');
+    expect(html).not.toContain('aria-label="Flower"');
+    expect(html).toMatch(/<button[^>]*>Back<\/button>/);
+    expect(html).not.toMatch(/[\u0590-\u05FF]/);
+  });
+});
+
+describe('Coloring', () => {
+  it('shows ten big swatches of the level-2 colours, Done and Clear', () => {
+    const html = render(<Coloring pageId="page-cat" fills={{}} onDone={() => {}} onBack={() => {}} />);
+    expect(html.match(/class="swatch( selected)?"/g)).toHaveLength(10);
+    for (const c of ['#d62828', '#1d4ed8', '#2f8f5b', '#f4c20d', '#222222', '#f8f8f8', '#f472b6', '#7c3aed', '#8b5a2b', '#f97316'])
+      expect(html).toContain(c);
+    expect(html).toMatch(/<button[^>]*>Done<\/button>/);
+    expect(html).toMatch(/<button[^>]*>Clear<\/button>/);
+    expect(html).not.toMatch(/[\u0590-\u05FF]/);
   });
 });
 

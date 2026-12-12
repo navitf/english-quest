@@ -7,6 +7,7 @@ import type { Progress } from '../storage/progress-store';
 import { Button } from '../ui/Button';
 import { createLongPress, type LongPress } from '../ui/long-press';
 import { Room } from '../room/Room';
+import { pagePrize } from '../room/catalog';
 
 interface Props {
   progress: Progress;
@@ -16,6 +17,7 @@ interface Props {
   onPickTopic: (level: number) => void;
   onParentGate: () => void;
   onMoveItem: (id: string, x: number, y: number) => void;
+  onColouring: () => void;
 }
 
 const PARENT_HOLD_MS = 3000;
@@ -29,7 +31,16 @@ export function topicProgress(progress: Progress, content: Content, level: numbe
   return ids.filter((id) => (progress.items[id]?.strength ?? 0) >= SOLID).length / ids.length;
 }
 
-export function Home({ progress, content, audio, onPlay, onPickTopic, onParentGate, onMoveItem }: Props) {
+export function Home({
+  progress,
+  content,
+  audio,
+  onPlay,
+  onPickTopic,
+  onParentGate,
+  onMoveItem,
+  onColouring,
+}: Props) {
   const gateCb = useRef(onParentGate);
   gateCb.current = onParentGate;
   const gate = useRef<LongPress | null>(null);
@@ -37,6 +48,7 @@ export function Home({ progress, content, audio, onPlay, onPickTopic, onParentGa
     gate.current = createLongPress({ holdMs: PARENT_HOLD_MS, onTap: () => {}, onLong: () => gateCb.current() });
   }
   useEffect(() => () => gate.current?.cancel(), []);
+  const hasPages = progress.unlocked.some((id) => !!pagePrize(id));
 
   return (
     <div class="home">
@@ -84,6 +96,11 @@ export function Home({ progress, content, audio, onPlay, onPickTopic, onParentGa
         <Button variant="primary" class="home-play" onClick={onPlay}>
           Play
         </Button>
+        {hasPages && (
+          <Button class="home-colouring" onClick={onColouring}>
+            Colouring
+          </Button>
+        )}
         {!audio.available && (
           <p class="home-novoice" dir="rtl" lang="he">
             {he.noVoice}

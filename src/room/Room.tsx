@@ -2,7 +2,8 @@ import type { PartialImgHTMLAttributes, TargetedPointerEvent } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import { companionSrc } from '../screens/Welcome';
 import type { Progress } from '../storage/progress-store';
-import { defaultPosition, roomItem } from './catalog';
+import { LineArt } from '../coloring/LineArt';
+import { defaultPosition, pagePrize, pageSrc, roomItem } from './catalog';
 
 type CompanionProps = Pick<
   PartialImgHTMLAttributes<HTMLImageElement>,
@@ -32,7 +33,7 @@ interface Drag {
   y: number;
 }
 
-/** The companion's room: unlocked items on a soft backdrop, each draggable to a new spot. */
+/** The companion's room: unlocked items and coloured pages on a soft backdrop, each draggable to a new spot. */
 export function Room({ progress, onMove, companionProps }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -94,22 +95,25 @@ export function Room({ progress, onMove, companionProps }: Props) {
     <div class="room" ref={box}>
       {progress.unlocked.map((id) => {
         const item = roomItem(id);
-        if (!item) return null;
+        const page = item ? undefined : pagePrize(id);
+        const fills = page ? progress.art[id] : undefined;
+        if (!item && !(page && fills && Object.keys(fills).length > 0)) return null;
         const p = posOf(id);
+        const base = item ? 'room-item' : 'room-frame';
         return (
           <div
             key={id}
-            class={drag?.id === id ? 'room-item dragging' : 'room-item'}
+            class={drag?.id === id ? `${base} dragging` : base}
             style={{ left: `${p.x}%`, top: `${p.y}%` }}
             role="img"
-            aria-label={item.name}
+            aria-label={(item ?? page)!.name}
             onPointerDown={down(id)}
             onPointerMove={move}
             onPointerUp={up}
             onPointerCancel={cancel}
             onContextMenu={(e) => e.preventDefault()}
           >
-            {item.emoji}
+            {item ? item.emoji : <LineArt src={pageSrc(page!)} fills={fills!} class="room-frame-art" />}
           </div>
         );
       })}
