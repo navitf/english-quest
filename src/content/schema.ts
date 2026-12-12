@@ -52,7 +52,8 @@ export type GameId =
   | 'balloon-hangman'
   | 'unscramble'
   | 'feed'
-  | 'memory';
+  | 'memory'
+  | 'type-word';
 export interface Level {
   level: number;
   name: string;

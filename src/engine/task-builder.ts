@@ -390,6 +390,12 @@ function memory(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task
   return { game: 'memory', itemId: slot.itemId, word, cards, speak: word.en, he: wordGloss(word) };
 }
 
+/** "Spell the sound": the word is only heard; a small picture helps in modes 0-1. */
+function typeWord(slot: Slot, content: Content): Task {
+  const word = findWord(content, slot.itemId.replace(/^spell:/, ''));
+  return { game: 'type-word', itemId: slot.itemId, word, cue: { image: word.image }, showPicture: slot.mode < 2, he: wordGloss(word) };
+}
+
 export function buildTask(
   slot: Slot,
   content: Content,
@@ -416,5 +422,7 @@ export function buildTask(
       return feed(slot, content, seen, rnd);
     case 'memory':
       return memory(slot, content, seen, rnd);
+    case 'type-word':
+      return typeWord(slot, content);
   }
 }

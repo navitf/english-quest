@@ -203,7 +203,7 @@ describe('composeRound', () => {
       expect(spelling.length).toBeGreaterThan(0);
       for (const s of spelling) {
         expect(s.itemId).toBe(spellingId('cat'));
-        if (!s.introduce) expect(['balloon-hangman', 'unscramble']).toContain(s.game);
+        if (!s.introduce) expect(['balloon-hangman', 'unscramble', 'type-word']).toContain(s.game);
       }
       expect(slots.some((s) => s.game === 'balloon-hangman' && s.itemId !== spellingId('cat'))).toBe(false);
     }
@@ -233,7 +233,7 @@ describe('composeRound', () => {
     for (const s of slots) {
       if (s.kind === 'pattern') expect(['build-sentence', 'sentence-pick']).toContain(s.game);
       if (s.kind === 'pattern' && s.introduce) expect(s.game).toBe('build-sentence');
-      if (s.kind === 'spelling' && !s.introduce) expect(['balloon-hangman', 'unscramble']).toContain(s.game);
+      if (s.kind === 'spelling' && !s.introduce) expect(['balloon-hangman', 'unscramble', 'type-word']).toContain(s.game);
       if (s.kind === 'word') expect(['picture-match', 'word-match', 'hear-and-tap', 'feed', 'memory']).toContain(s.game);
     }
   });
@@ -394,7 +394,7 @@ describe('composeRound', () => {
     }
   });
 
-  it('spelling items alternate balloon-hangman and unscramble; hangman stays capped', () => {
+  it('spelling items alternate balloon-hangman, unscramble and type-word; hangman stays capped', () => {
     const p = progress([
       ...[...words1, 'p1-it-is-a'].map((id) => seen(id, { strength: 0.9 })),
       ...words1.map((id) => seen(spellingId(id), { strength: 0.3, due: now - 1 })),
@@ -403,14 +403,14 @@ describe('composeRound', () => {
     for (let seed = 0; seed < 30; seed++) {
       const slots = composeRound(p, content, now, seeded(seed), true);
       for (const s of slots) if (s.kind === 'spelling' && !s.introduce) {
-        expect(['balloon-hangman', 'unscramble']).toContain(s.game);
+        expect(['balloon-hangman', 'unscramble', 'type-word']).toContain(s.game);
         games.add(s.game);
       }
-      for (const s of slots) if (s.kind !== 'spelling') expect(s.game).not.toBe('unscramble');
+      for (const s of slots) if (s.kind !== 'spelling') expect(['unscramble', 'type-word']).not.toContain(s.game);
       expect(slots.filter((s) => s.game === 'balloon-hangman').length).toBeLessThanOrEqual(3);
       expectCaps(slots);
     }
-    expect(games).toEqual(new Set(['balloon-hangman', 'unscramble']));
+    expect(games).toEqual(new Set(['balloon-hangman', 'unscramble', 'type-word']));
   });
 
   it('a pool of >= 6 items gives every item exactly one task slot', () => {
@@ -456,6 +456,25 @@ describe('gamesFor (new games)', () => {
     expect(gamesFor(word('cat'), content, false, lvl1(['dog', 'bird']))).toContain('memory');
     expect(gamesFor(spell('cat'), content, true, all)).not.toContain('memory');
     expect(gamesFor(word('red'), content, true, all)).toContain('memory');
+  });
+
+  it('type-word: spelling items only, only with audio', () => {
+    expect(gamesFor(spell('cat'), content, true, all)).toEqual(['balloon-hangman', 'unscramble', 'type-word']);
+    expect(gamesFor(spell('cat'), content, false, all)).toEqual(['balloon-hangman', 'unscramble']);
+    expect(gamesFor(word('cat'), content, true, all)).not.toContain('type-word');
+  });
+
+  it('type-word is never scheduled without audio', () => {
+    const p = progress([
+      ...[...words1, 'p1-it-is-a'].map((id) => seen(id, { strength: 0.9 })),
+      ...words1.map((id) => seen(spellingId(id), { strength: 0.3, due: now - 1 })),
+    ]);
+    let saw = false;
+    for (let seed = 0; seed < 30; seed++) {
+      expect(composeRound(p, content, now, seeded(seed), false).some((s) => s.game === 'type-word')).toBe(false);
+      saw ||= composeRound(p, content, now, seeded(seed), true).some((s) => s.game === 'type-word');
+    }
+    expect(saw).toBe(true);
   });
 });
 

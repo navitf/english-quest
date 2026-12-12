@@ -38,8 +38,8 @@ const SPELLING_READY = 0.6;
 /** picture-match first: a new word's introduce slot uses it. */
 const WORD_GAMES: GameId[] = ['picture-match', 'word-match', 'hear-and-tap', 'feed', 'memory'];
 /** Games that only work when the prompt can be heard. */
-const AUDIO_ONLY: GameId[] = ['hear-and-tap', 'sentence-pick', 'feed'];
-const SPELLING_GAMES: GameId[] = [HANGMAN, 'unscramble'];
+const AUDIO_ONLY: GameId[] = ['hear-and-tap', 'sentence-pick', 'feed', 'type-word'];
+const SPELLING_GAMES: GameId[] = [HANGMAN, 'unscramble', 'type-word'];
 /** build-sentence first: a new pattern's introduce slot uses it. sentence-pick needs audio (the sentence is only heard). */
 const PATTERN_GAMES: GameId[] = ['build-sentence', 'sentence-pick'];
 

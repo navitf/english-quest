@@ -132,8 +132,9 @@ Spelling
   balloon holding the companion. Never a hanging figure. Word is always one
   she already recognises; a picture is shown as a hint.
 - **Unscramble**: drag scrambled letters into order (picture + audio cue).
-- **Type what you hear**: on-screen keyboard, word spoken; letters she gets
-  right turn green as she types.
+- **Type what you hear** (delivered as "Spell the sound"): on-screen
+  keyboard, word spoken; letters she gets right turn green as she types
+  (wrong ones turn red; backspace allowed). Audio only.
 - **Missing letter**: c_t with 3 letter choices.
 
 Speed / race

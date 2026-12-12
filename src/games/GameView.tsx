@@ -6,6 +6,7 @@ import { Memory } from './MemoryPairs';
 import { PictureMatch } from './PictureMatch';
 import { SentencePick } from './SentencePick';
 import type { GameProps } from './types';
+import { TypeWord } from './TypeWord';
 import { Unscramble } from './Unscramble';
 import { WordMatch } from './WordMatch';
 
@@ -30,5 +31,7 @@ export function GameView({ task, ...props }: GameProps) {
       return <Feed {...props} task={task} />;
     case 'memory':
       return <Memory {...props} task={task} />;
+    case 'type-word':
+      return <TypeWord {...props} task={task} />;
   }
 }

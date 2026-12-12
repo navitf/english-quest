@@ -1070,6 +1070,37 @@ span.slot-filled {
   }
 }
 
+/* Spell the sound (type-word) */
+.type-word .game-prompt {
+  gap: 20px;
+}
+
+.type-word-slots {
+  gap: 10px;
+}
+
+.type-word-slots .slot {
+  min-width: 64px;
+  min-height: 72px;
+  padding: 0 12px;
+  font-family: Fredoka, Nunito, system-ui, sans-serif;
+  font-weight: 600;
+  font-size: clamp(40px, 4.5vw, 52px);
+  text-transform: lowercase;
+}
+
+.slot.typed-right {
+  border-color: #3fa86b;
+  background: #e2f6e8;
+  color: #1f7a45;
+}
+
+.slot.typed-wrong {
+  border-color: #e05a5a;
+  background: #fde7e7;
+  color: #b83b3b;
+}
+
 /* Room */
 .room {
   position: relative;

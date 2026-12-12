@@ -61,6 +61,15 @@ export type Task =
       cards: { wordId: string; en: string; face: 'picture' | 'word'; cue: Cue }[];
       speak: string;
       he: string;
+    }
+  | {
+      game: 'type-word';
+      itemId: string;
+      word: Word;
+      cue: Cue;
+      /** The small picture shows in modes 0-1; mode 2 is sound only. */
+      showPicture: boolean;
+      he: string;
     };
 
 export interface GameProps {

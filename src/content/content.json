@@ -1,5 +1,5 @@
 {
-  "version": 2404255118,
+  "version": 1044648840,
   "levels": [
     {
       "level": 1,
@@ -13,7 +13,8 @@
         "balloon-hangman",
         "unscramble",
         "feed",
-        "memory"
+        "memory",
+        "type-word"
       ],
       "mixWith": [
         2
@@ -188,7 +189,8 @@
         "balloon-hangman",
         "unscramble",
         "feed",
-        "memory"
+        "memory",
+        "type-word"
       ],
       "mixWith": [
         1,
@@ -326,7 +328,8 @@
         "balloon-hangman",
         "unscramble",
         "feed",
-        "memory"
+        "memory",
+        "type-word"
       ],
       "mixWith": [
         2
@@ -486,7 +489,8 @@
         "balloon-hangman",
         "unscramble",
         "feed",
-        "memory"
+        "memory",
+        "type-word"
       ],
       "mixWith": [],
       "words": [
@@ -673,7 +677,8 @@
         "balloon-hangman",
         "unscramble",
         "feed",
-        "memory"
+        "memory",
+        "type-word"
       ],
       "mixWith": [
         1,
@@ -845,7 +850,8 @@
         "balloon-hangman",
         "unscramble",
         "feed",
-        "memory"
+        "memory",
+        "type-word"
       ],
       "mixWith": [
         1,
@@ -1053,7 +1059,8 @@
         "balloon-hangman",
         "unscramble",
         "feed",
-        "memory"
+        "memory",
+        "type-word"
       ],
       "mixWith": [
         1,
@@ -1204,7 +1211,8 @@
         "balloon-hangman",
         "unscramble",
         "feed",
-        "memory"
+        "memory",
+        "type-word"
       ],
       "mixWith": [
         5,
@@ -1386,7 +1394,8 @@
         "balloon-hangman",
         "unscramble",
         "feed",
-        "memory"
+        "memory",
+        "type-word"
       ],
       "mixWith": [
         1,

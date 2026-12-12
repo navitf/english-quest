@@ -9,6 +9,7 @@ import { BalloonHangman, type BalloonHangmanTask } from './BalloonHangman';
 import { BuildSentence, type BuildSentenceTask } from './BuildSentence';
 import { Feed, type FeedTask } from './Feed';
 import { Memory, type MemoryTask } from './MemoryPairs';
+import { TypeWord, type TypeWordTask } from './TypeWord';
 import { HearAndTap, type HearAndTapTask } from './HearAndTap';
 import { PictureMatch, type PictureMatchTask } from './PictureMatch';
 import { SentencePick, type SentencePickTask } from './SentencePick';
@@ -201,6 +202,30 @@ describe('Memory', () => {
       expect(html).toContain('aria-label="hint"');
       expect(html).not.toContain(t.he);
       expect(html).not.toMatch(/game over/i);
+    }
+  });
+});
+
+describe('TypeWord', () => {
+  it('renders one empty slot per letter, a keyboard with backspace and an ear; the word is never shown', () => {
+    for (const itemId of ['spell:cat', 'spell:rabbit', 'spell:monday']) {
+      for (const mode of [0, 1, 2] as const) {
+        const t = task({ game: 'type-word', kind: 'spelling', itemId, mode }) as TypeWordTask;
+        const html = render(<TypeWord {...base} task={t} />);
+        expect(count(html, /class="slot slot-empty/g)).toBe(t.word.en.length);
+        expect(count(html, /class="kbd-key"/g)).toBe(26);
+        expect(html).toContain('aria-label="backspace"');
+        expect(html).toContain('aria-label="listen"');
+        expect(html).not.toContain(`>${t.word.en}<`);
+        expect(html).not.toContain(`>${t.word.en.toLowerCase()}<`);
+        const picture = /<img|class="cal-card"/;
+        if (mode === 2) expect(html).not.toMatch(picture);
+        else expect(html).toMatch(picture);
+        expect(html).toContain('aria-label="hint"');
+        expect(html).not.toContain(t.he);
+        expect(html).not.toMatch(/game over/i);
+        for (const a of alts(html)) expect(a).toBe('');
+      }
     }
   });
 });

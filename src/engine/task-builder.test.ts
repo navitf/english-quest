@@ -571,5 +571,22 @@ describe('buildTask', () => {
       expect(firsts.size).toBeGreaterThan(5);
     });
   });
+
+  describe('type-word', () => {
+    it('the spelling item\'s word; picture shown in modes 0-1 only; Hebrew gloss for the hint', () => {
+      for (const [mode, show] of [[0, true], [1, true], [2, false]] as const) {
+        for (const id of ['cat', 'run', 'monday']) {
+          const t = buildTask(slot({ itemId: `spell:${id}`, kind: 'spelling', game: 'type-word', mode }), c, seen, seeded(1), true);
+          if (t.game !== 'type-word') throw new Error(t.game);
+          const w = c.levels.flatMap((l) => l.words).find((x) => x.id === id)!;
+          expect(t.itemId).toBe(`spell:${id}`);
+          expect(t.word.id).toBe(id);
+          expect(t.cue).toEqual({ image: w.image });
+          expect(t.showPicture).toBe(show);
+          expect(t.he).toBe(wordGloss(w));
+        }
+      }
+    });
+  });
 });
 
