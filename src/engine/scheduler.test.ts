@@ -1,0 +1,211 @@
+import { describe, it, expect } from 'vitest';
+import rawContent from '../content/content.json';
+import type { Content } from '../content/schema';
+import { composeRound, materializeItems, ROUND_SIZE, type ProgressView, type Slot } from './scheduler';
+import { newItem } from './srs';
+import { seeded } from './rng';
+import { spellingId, type ItemState } from './types';
+
+const content = rawContent as Content;
+const now = 1_000_000_000;
+const FAR = now + 1e9;
+const L1 = content.levels[0];
+const L2 = content.levels[1];
+const words1 = L1.words.map((w) => w.id);
+const words2 = L2.words.map((w) => w.id);
+
+const seen = (id: string, o: Partial<ItemState> = {}): ItemState => ({
+  ...newItem(id, id.startsWith('spell:') ? 'spelling' : id.startsWith('p') && id.includes('-') ? 'pattern' : 'word'),
+  seen: true,
+  due: FAR,
+  strength: 0.5,
+  ...o,
+});
+const progress = (items: ItemState[], currentLevel = 1, round = 0): ProgressView => ({
+  items: Object.fromEntries(items.map((s) => [s.id, s])),
+  currentLevel,
+  round,
+});
+const ids = (slots: Slot[]) => new Set(slots.map((s) => s.itemId));
+
+function expectNoTriples(slots: Slot[]) {
+  for (let i = 2; i < slots.length; i++) {
+    const same = slots[i].itemId === slots[i - 1].itemId && slots[i].itemId === slots[i - 2].itemId;
+    expect(same, `triple at ${i}: ${slots.map((s) => s.itemId).join(',')}`).toBe(false);
+  }
+}
+function expectIntroducedBeforeTasked(slots: Slot[]) {
+  for (const id of ids(slots)) {
+    const intro = slots.findIndex((s) => s.itemId === id && s.introduce);
+    if (intro < 0) continue;
+    const firstNormal = slots.findIndex((s) => s.itemId === id && !s.introduce);
+    expect(firstNormal, `normal slot for ${id}`).toBeGreaterThanOrEqual(intro + 2);
+  }
+}
+
+// Mixed fixture: level 2 current; level-1 items due at various strengths, a solid one,
+// level-2 items partly seen, one spelling-ready word.
+const mixed = progress(
+  [
+    seen('cat', { strength: 0.3, due: now - 1 }),
+    seen('dog', { strength: 0.75, due: now - 1 }),
+    seen('bird', { strength: 0.9 }),
+    seen('fish', { strength: 0.65 }),
+    seen('red', { strength: 0.2, due: now - 5 }),
+    seen('blue', { strength: 0.5 }),
+    seen('green', { strength: 0.62, due: now - 2 }),
+    seen('p1-it-is-a', { strength: 0.45, due: now - 3 }),
+  ],
+  2,
+  4,
+);
+
+describe('composeRound', () => {
+  it('first round on fresh progress has 10 slots, exactly 2 distinct new items, each introduced before tasked', () => {
+    const slots = composeRound(progress([]), content, now, seeded(1), true);
+    expect(slots).toHaveLength(ROUND_SIZE);
+    expect(ids(slots).size).toBe(2);
+    for (const id of ids(slots)) {
+      expect(slots.filter((s) => s.itemId === id && s.introduce)).toHaveLength(1);
+    }
+    expectIntroducedBeforeTasked(slots);
+    expectNoTriples(slots);
+  });
+
+  it('never three consecutive slots on the same item', () => {
+    for (let seed = 0; seed < 50; seed++) {
+      for (const p of [progress([]), mixed]) {
+        const slots = composeRound(p, content, now, seeded(seed), seed % 2 === 0);
+        expect(slots).toHaveLength(ROUND_SIZE);
+        expectNoTriples(slots);
+        expectIntroducedBeforeTasked(slots);
+      }
+    }
+  });
+
+  it('no new items when 3 weak items exist in the current level', () => {
+    const p = progress(words1.slice(0, 3).map((id) => seen(id, { strength: 0.3 })));
+    const slots = composeRound(p, content, now, seeded(7), true);
+    expect(slots).toHaveLength(ROUND_SIZE);
+    expect(slots.some((s) => s.introduce)).toBe(false);
+    expect(ids(slots)).toEqual(new Set(words1.slice(0, 3)));
+    // with only 2 weak, new items are allowed again
+    const p2 = progress(words1.slice(0, 2).map((id) => seen(id, { strength: 0.3 })));
+    expect(composeRound(p2, content, now, seeded(7), true).some((s) => s.introduce)).toBe(true);
+  });
+
+  it('due items come first and weakest first', () => {
+    const strengths = [0.5, 0.1, 0.3, 0.6, 0.2, 0.45];
+    const p = progress(
+      strengths.map((strength, i) => seen(words1[i], { strength, due: now - 1 })),
+      2,
+    );
+    const slots = composeRound(p, content, now, seeded(3), true);
+    const chosenL1 = [...ids(slots)].filter((id) => words1.includes(id));
+    expect(new Set(chosenL1)).toEqual(new Set([words1[1], words1[4], words1[2], words1[5]]));
+    expect(slots[0].itemId).toBe(words1[1]);
+    expect(slots[0].introduce).toBe(false);
+    // the remaining picks are level-2 new items
+    expect([...ids(slots)].filter((id) => !words1.includes(id)).every((id) => words2.includes(id))).toBe(true);
+  });
+
+  it('hint-deferred item (notBeforeRound > round) is excluded', () => {
+    const p = progress(
+      [seen('cat', { strength: 0.05, due: now - 1, notBeforeRound: 5 }), seen('dog', { strength: 0.3, due: now - 1 })],
+      1,
+      4,
+    );
+    const slots = composeRound(p, content, now, seeded(2), true);
+    expect(ids(slots).has('cat')).toBe(false);
+    expect(ids(slots).has('dog')).toBe(true);
+    // next round it is back
+    const later = composeRound({ ...p, round: 5 }, content, now, seeded(2), true);
+    expect(ids(later).has('cat')).toBe(true);
+  });
+
+  it('spelling slot appears only for words with strength >= 0.6', () => {
+    const items = [
+      ...words1.map((id) => seen(id, { strength: 0.5 })),
+      seen('p1-it-is-a', { strength: 0.8 }),
+    ];
+    items[0] = seen('cat', { strength: 0.65 });
+    items[1] = seen('dog', { strength: 0.55 });
+    const p = progress(items);
+    const mat = materializeItems(p, content);
+    expect(mat[spellingId('cat')]).toEqual(newItem(spellingId('cat'), 'spelling'));
+    expect(mat[spellingId('dog')]).toBeUndefined();
+    expect(p.items[spellingId('cat')]).toBeUndefined(); // no mutation
+    for (let seed = 0; seed < 20; seed++) {
+      const slots = composeRound(p, content, now, seeded(seed), true);
+      const spelling = slots.filter((s) => s.kind === 'spelling');
+      expect(spelling.length).toBeGreaterThan(0);
+      for (const s of spelling) {
+        expect(s.itemId).toBe(spellingId('cat'));
+        expect(s.game).toBe('balloon-hangman');
+      }
+      expect(slots.some((s) => s.game === 'balloon-hangman' && s.itemId !== spellingId('cat'))).toBe(false);
+    }
+  });
+
+  it('hear-and-tap never scheduled when audio unavailable', () => {
+    let sawHear = false;
+    for (let seed = 0; seed < 50; seed++) {
+      for (const p of [progress([]), mixed]) {
+        expect(composeRound(p, content, now, seeded(seed), false).some((s) => s.game === 'hear-and-tap')).toBe(false);
+        sawHear ||= composeRound(p, content, now, seeded(seed), true).some((s) => s.game === 'hear-and-tap');
+      }
+    }
+    expect(sawHear).toBe(true);
+  });
+
+  it('is deterministic per seed and does not mutate progress', () => {
+    const before = JSON.stringify(mixed);
+    const a = composeRound(mixed, content, now, seeded(11), true);
+    const b = composeRound(mixed, content, now, seeded(11), true);
+    expect(a).toEqual(b);
+    expect(JSON.stringify(mixed)).toBe(before);
+  });
+
+  it('assigns games by kind', () => {
+    const slots = composeRound(mixed, content, now, seeded(5), true);
+    for (const s of slots) {
+      if (s.kind === 'pattern') expect(s.game).toBe('build-sentence');
+      if (s.kind === 'spelling') expect(s.game).toBe('balloon-hangman');
+      if (s.kind === 'word') expect(['picture-match', 'word-match', 'hear-and-tap']).toContain(s.game);
+    }
+  });
+
+  it('drops the solid fun slot first when every cap is full (4 + 3 + 2 new x2 + 1 > 10)', () => {
+    const p = progress(
+      [
+        ...words1.slice(0, 4).map((id) => seen(id, { strength: 0.5, due: now - 1 })),
+        seen('bird', { strength: 0.5, due: now - 1 }),
+        ...words2.slice(0, 3).map((id) => seen(id, { strength: 0.5 })),
+        seen('rabbit', { strength: 0.9 }),
+      ],
+      2,
+    );
+    const slots = composeRound(p, content, now, seeded(9), true);
+    expect(slots).toHaveLength(ROUND_SIZE);
+    expect(slots.filter((s) => s.introduce)).toHaveLength(2);
+    expect(ids(slots).has('rabbit')).toBe(false);
+    expectNoTriples(slots);
+    expectIntroducedBeforeTasked(slots);
+  });
+
+  it('a lone eligible item gets only the slots the no-triple rule allows', () => {
+    const levelIds = [...words1, 'p1-it-is-a'];
+    const p = progress(
+      levelIds.map((id, i) => seen(id, { strength: 0.5, notBeforeRound: i === 0 ? 0 : 9 })),
+      1,
+      3,
+    );
+    const slots = composeRound(p, content, now, seeded(1), true);
+    expect(slots.map((s) => s.itemId)).toEqual([words1[0], words1[0]]);
+  });
+
+  it('returns [] when nothing is schedulable', () => {
+    const p = progress([...words1, 'p1-it-is-a'].map((id) => seen(id, { notBeforeRound: 9 })), 1, 3);
+    expect(composeRound(p, content, now, seeded(1), true)).toEqual([]);
+  });
+});
