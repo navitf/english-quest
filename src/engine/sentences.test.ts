@@ -207,8 +207,10 @@ describe('sentencesFor', () => {
       ['p8-on-day-i', 'On Monday I swim.', 'ביום שני אני שוחה'],
       ['p8-on-day-i', 'On Saturday I read.', 'בשבת אני קוראת'],
       ['p9-adj-subj-ing-place', 'The black dog is sleeping in the garden.', 'הכלב השחור ישן בגינה'],
-      ['p9-adj-subj-ing-place', 'The white cow is eating in the farm.', 'הפרה הלבנה אוכלת בחווה'],
+      ['p9-adj-subj-ing-place', 'The white cow is eating on the farm.', 'הפרה הלבנה אוכלת בחווה'],
       ['p9-yesterday-place', 'Yesterday the cat walked in the park.', 'אתמול החתול הלך בפארק'],
+      ['p9-yesterday-place', 'Yesterday the cat walked on the beach.', 'אתמול החתול הלך בחוף'],
+      ['p9-adj-subj-ing-place', 'The red bird is sleeping in the car.', 'הציפור האדומה ישנה במכונית'],
     ];
     for (const [id, text, he] of cases) {
       it(`${text} / ${he}`, () => {
@@ -223,6 +225,14 @@ describe('sentencesFor', () => {
       for (const s of xs) expect(word(s.wordIds[0]).tags, s.text).toEqual(['day']);
       expect(find('p8-on-day-i', 'On Monday I swim.')!.en).toEqual(['On', 'Monday', 'I', 'swim']);
       expect(xs.some((s) => s.wordIds.includes('today'))).toBe(false);
+    });
+    it('{PLACE.prep} takes the place\'s own preposition', () => {
+      for (const id of ['p9-adj-subj-ing-place', 'p9-yesterday-place'])
+        for (const s of all(id)) {
+          const place = s.wordIds.map(word).find((w) => w.tags?.includes('place'))!;
+          expect(s.en.slice(-3), s.text).toEqual([place.prep, 'the', place.en]);
+        }
+      expect(find('p9-adj-subj-ing-place', 'The white cow is eating in the farm.')).toBeUndefined();
     });
     it('p9 never has a person subject; places fill PLACE', () => {
       for (const id of ['p9-adj-subj-ing-place', 'p9-yesterday-place']) {

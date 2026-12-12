@@ -9,6 +9,10 @@ export interface Sentence {
   he: string;
   cue: Cue;
   wordIds: string[];
+  /** Slot names, aligned with wordIds (subject first). */
+  slots: string[];
+  /** The slot whose word is pictured by `cue`. */
+  cueSlot: string;
 }
 
 export function pluralEn(w: Word): string {
@@ -23,10 +27,14 @@ const staysSingular = (w: Word) => isUncountable(w) || w.likesSingular === true;
 const subjectSlot = (names: string[]): string | undefined =>
   names.includes('SUBJ') ? 'SUBJ' : names.includes('NOUN') ? 'NOUN' : undefined;
 
-const EN_SLOT = /^\{(\w+)(\+s|\+ing|\+ed)?\}$/;
+const EN_SLOT = /^\{(\w+)(\+s|\+ing|\+ed|\.prep)?\}$/;
 const HE_SLOT = /\{(\w+)(?:(\+s)|\.(inf|past)|:([^|}]*)\|([^}]*))?\}/g;
 
 function enForm(w: Word, suffix: string | undefined): string {
+  if (suffix === '.prep') {
+    if (!w.prep) throw new Error(`{.prep} on a word without prep: ${w.id}`);
+    return w.prep;
+  }
   if (w.pos === 'verb') {
     if (suffix === '+s') return w.enS ?? w.en;
     if (suffix === '+ing') return w.enIng ?? w.en;
@@ -37,7 +45,7 @@ function enForm(w: Word, suffix: string | undefined): string {
 }
 
 /**
- * Renders a template. English: `{X}`, `{X+s}` (noun plural / verb enS), `{X+ing}`, `{X+ed}`.
+ * Renders a template. English: `{X}`, `{X+s}` (noun plural / verb enS), `{X+ing}`, `{X+ed}`, `{X.prep}` (in/on).
  * Hebrew: `{X}` (noun he; verb and adjective by the subject's gender), `{X+s}` (noun plural),
  * `{X.inf}`, `{X.past}` (by gender), `{ZE}`/`{HU}` and `{X:m-form|f-form}` keyed to gender.
  * The subject is `SUBJ`, else `NOUN`; with neither the speaker is "I", the player — a girl.
@@ -133,6 +141,8 @@ export function sentencesFor(pattern: Pattern, content: Content, maxLevel: numbe
         he,
         cue,
         wordIds: combo.map((w) => w.id),
+        slots: names,
+        cueSlot: names[combo.indexOf(cueWord)],
       });
     }
   });

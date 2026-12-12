@@ -6,7 +6,7 @@ export interface Word {
   pos: Pos;
   gender?: 'm' | 'f'; // nouns only
   heF?: string; // adjectives and verbs (present): feminine Hebrew form
-  tags?: string[]; // nouns: 'animate' (animals, people), 'person' (people), 'day' (Sunday…Saturday), 'place'
+  tags?: string[]; // nouns: 'animate' (animals, people), 'person' (people), 'day' (Sunday…Saturday), 'time' (today, morning, night), 'place'
   enS?: string; // verbs: third person singular ("runs")
   enIng?: string; // verbs: "running"
   enEd?: string; // verbs: regular past ("walked")
@@ -17,6 +17,7 @@ export interface Word {
   hePlural?: string; // countable nouns
   plural?: string; // English irregular plural (e.g. "fish")
   countable?: boolean; // default true for nouns
+  prep?: 'in' | 'on'; // nouns (places): English preposition for `{X.prep}` ("on the farm")
   likesSingular?: boolean; // "I like {NOUN+s}" stays singular: "I like pizza" / "אני אוהבת פיצה"
   image: string; // "emoji:1f408" | "emoji:1f9d1-200d-1f3eb" | "swatch:#d62828" | "cal:2" (calendar card, day 2 = Monday)
   level: number;

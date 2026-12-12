@@ -109,6 +109,9 @@
       "pos": "noun",
       "gender": "m",
       "countable": false,
+      "tags": [
+        "time"
+      ],
       "image": "emoji:1f4c5",
       "level": 8
     },
@@ -119,6 +122,9 @@
       "pos": "noun",
       "gender": "m",
       "countable": false,
+      "tags": [
+        "time"
+      ],
       "image": "emoji:1f305",
       "level": 8
     },
@@ -129,6 +135,9 @@
       "pos": "noun",
       "gender": "m",
       "countable": false,
+      "tags": [
+        "time"
+      ],
       "image": "emoji:1f303",
       "level": 8
     }

@@ -1,5 +1,5 @@
 {
-  "version": 1896682340,
+  "version": 961424280,
   "levels": [
     {
       "level": 1,
@@ -1264,6 +1264,9 @@
           "pos": "noun",
           "gender": "m",
           "countable": false,
+          "tags": [
+            "time"
+          ],
           "image": "emoji:1f4c5",
           "level": 8
         },
@@ -1274,6 +1277,9 @@
           "pos": "noun",
           "gender": "m",
           "countable": false,
+          "tags": [
+            "time"
+          ],
           "image": "emoji:1f305",
           "level": 8
         },
@@ -1284,6 +1290,9 @@
           "pos": "noun",
           "gender": "m",
           "countable": false,
+          "tags": [
+            "time"
+          ],
           "image": "emoji:1f303",
           "level": 8
         }
@@ -1340,6 +1349,7 @@
           "tags": [
             "place"
           ],
+          "prep": "in",
           "image": "emoji:1f3de",
           "level": 9
         },
@@ -1353,20 +1363,22 @@
           "tags": [
             "place"
           ],
+          "prep": "in",
           "image": "emoji:1f3e1",
           "level": 9
         },
         {
-          "id": "school",
-          "en": "school",
-          "he": "בית ספר",
+          "id": "car",
+          "en": "car",
+          "he": "מכונית",
           "pos": "noun",
-          "gender": "m",
-          "hePlural": "בתי ספר",
+          "gender": "f",
+          "hePlural": "מכוניות",
           "tags": [
             "place"
           ],
-          "image": "emoji:1f3eb",
+          "prep": "in",
+          "image": "emoji:1f697",
           "level": 9
         },
         {
@@ -1379,6 +1391,7 @@
           "tags": [
             "place"
           ],
+          "prep": "on",
           "image": "emoji:1f3d6",
           "level": 9
         },
@@ -1392,6 +1405,7 @@
           "tags": [
             "place"
           ],
+          "prep": "in",
           "image": "emoji:1f332",
           "level": 9
         },
@@ -1405,6 +1419,7 @@
           "tags": [
             "place"
           ],
+          "prep": "in",
           "image": "emoji:1f6cb",
           "level": 9
         },
@@ -1418,6 +1433,7 @@
           "tags": [
             "place"
           ],
+          "prep": "on",
           "image": "emoji:1f6e3",
           "level": 9
         },
@@ -1431,6 +1447,7 @@
           "tags": [
             "place"
           ],
+          "prep": "on",
           "image": "emoji:1f69c",
           "level": 9
         }
@@ -1438,7 +1455,7 @@
       "patterns": [
         {
           "id": "p9-adj-subj-ing-place",
-          "name": "The black dog is … in the …",
+          "name": "The black dog is … in/on the …",
           "level": 9,
           "templates": [
             {
@@ -1448,7 +1465,7 @@
                 "{SUBJ}",
                 "is",
                 "{VERB+ing}",
-                "in",
+                "{PLACE.prep}",
                 "the",
                 "{PLACE}"
               ],
@@ -1476,7 +1493,7 @@
         },
         {
           "id": "p9-yesterday-place",
-          "name": "Yesterday the … -ed in the …",
+          "name": "Yesterday the … -ed in/on the …",
           "level": 9,
           "templates": [
             {
@@ -1485,7 +1502,7 @@
                 "the",
                 "{SUBJ}",
                 "{VERB+ed}",
-                "in",
+                "{PLACE.prep}",
                 "the",
                 "{PLACE}"
               ],

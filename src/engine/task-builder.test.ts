@@ -274,6 +274,19 @@ describe('buildTask', () => {
     });
   });
 
+  it('hear-and-tap for today: "Find today!" over day/time pictures, one correct', () => {
+    const words = c.levels.flatMap((l) => l.words);
+    const dayOrTime = new Set(words.filter((w) => w.tags?.some((t) => t === 'day' || t === 'time')).map((w) => w.image));
+    for (let s = 0; s < 20; s++) {
+      const t = buildTask(slot({ itemId: 'today', game: 'hear-and-tap', mode: (s % 3) as 0 | 1 | 2 }), c, seen, seeded(s), true);
+      if (t.game !== 'hear-and-tap') throw new Error();
+      expect(t.sentence).toBe('Find today!');
+      expect(t.he).toBe('מצאי: היום');
+      expect(t.objects.filter((o) => o.correct)).toHaveLength(1);
+      expect(t.objects.find((o) => o.correct)!.cue.image).toBe('emoji:1f4c5');
+      for (const o of t.objects) expect(dayOrTime.has(o.cue.image), o.cue.image).toBe(true);
+    }
+  });
   it('hangman and unscramble for Monday work in lowercase', () => {
     const h = buildTask(slot({ itemId: 'spell:monday', kind: 'spelling', game: 'balloon-hangman' }), c, seen, seeded(1), true);
     if (h.game !== 'balloon-hangman') throw new Error();
@@ -336,20 +349,49 @@ describe('buildTask', () => {
         }
       }
     });
-    it('distractors change the newest-level slot: the day in p8, the place in p9', () => {
+    it('distractors never change the pictured word: p8 choices share the day, p9 choices share the place', () => {
       const words = c.levels.flatMap((l) => l.words);
-      const lvl = (id: string) => words.find((w) => w.id === id)!.level;
-      for (const id of ['p8-on-day-i', 'p9-adj-subj-ing-place', 'p9-yesterday-place']) {
+      const shared: [string, string][] = [
+        ['p8-on-day-i', 'day'],
+        ['p9-adj-subj-ing-place', 'place'],
+        ['p9-yesterday-place', 'place'],
+      ];
+      for (const [id, tag] of shared) {
+        for (let s = 0; s < 15; s++) {
+          const t = buildTask(slot({ itemId: id, kind: 'pattern', game: 'sentence-pick', mode: (s % 3) as 0 | 1 | 2 }), c, seen, seeded(s), true);
+          if (t.game !== 'sentence-pick') throw new Error();
+          const pictured = words.find((w) => t.sentence.wordIds.includes(w.id) && w.tags?.includes(tag))!;
+          expect(t.sentence.cue.image).toBe(pictured.image);
+          for (const text of t.choices) expect(text.split(/[ .]/), text).toContain(pictured.en);
+        }
+      }
+    });
+    it('distractors change VERB first (p5-p9), then SUBJ (p4), never the cue word when another slot exists', () => {
+      const words = c.levels.flatMap((l) => l.words);
+      const pos = (id: string) => words.find((w) => w.id === id)!;
+      // p4: SUBJ (the NOUN is pictured); p5: SUBJ (the VERB is pictured); p8/p9: VERB first.
+      // (When fewer than two verbs fit, e.g. "Yesterday the dog …", the next distractor may change SUBJ.)
+      const expectChanged: [string, (id: string) => boolean, number][] = [
+        ['p4-he-she-likes', (id) => pos(id).tags?.includes('person') === true, 2],
+        ['p5-can', (id) => pos(id).pos === 'noun', 2],
+        ['p8-on-day-i', (id) => pos(id).pos === 'verb', 2],
+        ['p9-adj-subj-ing-place', (id) => pos(id).pos === 'verb', 1],
+        ['p9-yesterday-place', (id) => pos(id).pos === 'verb', 1],
+      ];
+      for (const [id, ok, atLeast] of expectChanged) {
         const p = patterns.find((x) => x.id === id)!;
         const byText = new Map(sentencesFor(p, c, p.level).map((x) => [x.text, x]));
         for (let s = 0; s < 10; s++) {
           const t = buildTask(slot({ itemId: id, kind: 'pattern', game: 'sentence-pick' }), c, seen, seeded(s), true);
           if (t.game !== 'sentence-pick') throw new Error();
+          let hits = 0;
           for (const text of t.choices.filter((x) => x !== t.sentence.text)) {
             const d = byText.get(text)!;
             const k = d.wordIds.findIndex((w, j) => w !== t.sentence.wordIds[j]);
-            expect(lvl(d.wordIds[k]), text).toBe(p.level);
+            expect(d.slots[k], `${id}: ${text}`).not.toBe(t.sentence.cueSlot);
+            if (ok(d.wordIds[k])) hits++;
           }
+          expect(hits, `${id}: ${t.choices.join(' | ')}`).toBeGreaterThanOrEqual(atLeast);
         }
       }
     });

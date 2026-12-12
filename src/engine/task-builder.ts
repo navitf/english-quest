@@ -155,12 +155,18 @@ function hearAndTapVerb(slot: Slot, verb: Word, content: Content, rnd: Rnd): Tas
   };
 }
 
-/** "Find Monday!": the day's calendar card among other days' cards. */
+/** Days and times of day take no article: "Find Monday!", "Find today!" ("Tap the today" is not English). */
+const isDayOrTime = (w: Word) => w.tags?.some((t) => t === 'day' || t === 'time') === true;
+
+/** "Find Monday!": the day's calendar card (or the time's picture) among other days' and times' pictures. */
 function hearAndTapDay(slot: Slot, day: Word, content: Content, rnd: Rnd): Task {
-  const others = shuffle(
-    allWords(content).filter((w) => w.id !== day.id && w.tags?.includes('day')),
-    rnd,
-  ).slice(0, slot.mode === 0 ? 3 : 4);
+  // Same kind first (days among days), then the other kind to fill (only 3 times of day exist).
+  const kind = (w: Word) => (w.tags?.includes('day') ? 'day' : 'time');
+  const pool = allWords(content).filter((w) => w.id !== day.id && isDayOrTime(w));
+  const others = [
+    ...shuffle(pool.filter((w) => kind(w) === kind(day)), rnd),
+    ...shuffle(pool.filter((w) => kind(w) !== kind(day)), rnd),
+  ].slice(0, slot.mode === 0 ? 3 : 4);
   const objects = shuffle(
     [day, ...others].map((w) => ({ cue: { image: w.image } as Cue, correct: w.id === day.id })),
     rnd,
@@ -179,7 +185,7 @@ function hearAndTapDay(slot: Slot, day: Word, content: Content, rnd: Rnd): Task 
 function hearAndTap(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task {
   const word = findWord(content, slot.itemId);
   if (word.pos === 'verb') return hearAndTapVerb(slot, word, content, rnd);
-  if (word.tags?.includes('day')) return hearAndTapDay(slot, word, content, rnd);
+  if (isDayOrTime(word)) return hearAndTapDay(slot, word, content, rnd);
   return word.pos === 'adj' ? hearAndTapAdjective(slot, word, content, rnd) : hearAndTapNoun(slot, word, content, seen, rnd);
 }
 
@@ -206,17 +212,26 @@ function buildSentence(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd
   return { game: 'build-sentence', itemId: slot.itemId, sentence, tiles, speak: sentence.text, he: sentence.he };
 }
 
+/** Which slot a sentence-pick distractor changes: VERB, then SUBJ, then ADJ, then any other. */
+const SLOT_RANK = ['VERB', 'SUBJ', 'ADJ'];
+const slotRank = (name: string) => {
+  const i = SLOT_RANK.indexOf(name);
+  return i < 0 ? SLOT_RANK.length : i;
+};
+
 /**
  * "Listen and pick": the spoken sentence among two distractors from the same template, each
- * changing exactly one slot — the newest-level word (the topic's own), else the subject (first
- * in wordIds). Distractors with all-seen words come first; others fill in when needed.
+ * changing exactly one slot. The pictured word's slot (`cueSlot`) never changes while another slot
+ * exists, so the picture cannot give the answer away; among the others VERB, then SUBJ, then ADJ,
+ * then the rest. Distractors with all-seen words come first; others fill in when needed.
  */
 function sentencePick(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task {
   const { all, sentence } = pickSentence(slot, content, seen, rnd);
-  const level = content.levels.find((l) => l.patterns.some((p) => p.id === slot.itemId))!.level;
-  const levelOf = (id: string) => findWord(content, id).level;
-  const newest = sentence.wordIds.findIndex((id) => levelOf(id) === level);
-  const pref = newest >= 0 ? newest : 0;
+  const cueAt = sentence.slots.indexOf(sentence.cueSlot);
+  const order = sentence.slots
+    .map((name, k) => ({ name, k }))
+    .sort((a, b) => Number(a.k === cueAt) - Number(b.k === cueAt) || slotRank(a.name) - slotRank(b.name))
+    .map((x) => x.k);
   const diffs = (s: Sentence) => s.wordIds.flatMap((id, k) => (id === sentence.wordIds[k] ? [] : [k]));
   const same = all.filter((s) => s.templateIndex === sentence.templateIndex && s.text !== sentence.text);
   const oneOff = same.filter((s) => diffs(s).length === 1);
@@ -225,9 +240,10 @@ function sentencePick(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd)
     return [...ys.filter((s) => s.wordIds.every((id) => seen.has(id))), ...ys.filter((s) => !s.wordIds.every((id) => seen.has(id)))];
   };
   const tiers = [
-    seenFirst(oneOff.filter((s) => diffs(s)[0] === pref)),
-    seenFirst(oneOff.filter((s) => diffs(s)[0] !== pref)),
-    seenFirst(same.filter((s) => diffs(s).length > 1)),
+    ...order.map((k) => seenFirst(oneOff.filter((s) => diffs(s)[0] === k))),
+    // last resorts: several slots changed, keeping the pictured word first
+    seenFirst(same.filter((s) => diffs(s).length > 1 && !diffs(s).includes(cueAt))),
+    seenFirst(same.filter((s) => diffs(s).length > 1 && diffs(s).includes(cueAt))),
   ];
   const picked: string[] = [];
   for (const s of tiers.flat()) {

@@ -79,7 +79,7 @@ describe('content', () => {
   });
 
   it('tags are valid: animals and people are animate, people are also person, things untagged', () => {
-    const TAGS = ['animate', 'person', 'day', 'place'];
+    const TAGS = ['animate', 'person', 'day', 'place', 'time'];
     for (const w of words) {
       for (const t of w.tags ?? []) expect(TAGS, `${w.id} tag ${t}`).toContain(t);
       if (w.tags?.includes('person')) expect(w.tags, w.id).toContain('animate');
@@ -106,23 +106,26 @@ describe('content', () => {
       expect(w.hePlural, w.id).toBeUndefined();
       expect(w.pos, w.id).toBe('noun');
     }
-    for (const id of ['today', 'morning', 'night']) expect(l8.find((w) => w.id === id)!.tags, id).toBeUndefined();
+    for (const id of ['today', 'morning', 'night']) expect(l8.find((w) => w.id === id)!.tags, id).toEqual(['time']);
     expect(l8.map((w) => w.he)).toEqual(['יום ראשון', 'יום שני', 'יום שלישי', 'יום רביעי', 'יום חמישי', 'יום שישי', 'שבת', 'היום', 'בוקר', 'לילה']);
     expect(l8.find((w) => w.id === 'saturday')!.gender).toBe('f');
   });
 
-  it('level 9: eight countable places; the only level with two patterns', () => {
+  it('level 9: eight countable places with their preposition; the only level with two patterns', () => {
     const l9 = words.filter((w) => w.level === 9);
-    expect(l9.map((w) => [w.id, w.he, w.gender, w.hePlural])).toEqual([
-      ['park', 'פארק', 'm', 'פארקים'],
-      ['garden', 'גינה', 'f', 'גינות'],
-      ['school', 'בית ספר', 'm', 'בתי ספר'],
-      ['beach', 'חוף', 'm', 'חופים'],
-      ['forest', 'יער', 'm', 'יערות'],
-      ['room', 'חדר', 'm', 'חדרים'],
-      ['street', 'רחוב', 'm', 'רחובות'],
-      ['farm', 'חווה', 'f', 'חוות'],
+    expect(l9.map((w) => [w.id, w.he, w.gender, w.hePlural, w.prep])).toEqual([
+      ['park', 'פארק', 'm', 'פארקים', 'in'],
+      ['garden', 'גינה', 'f', 'גינות', 'in'],
+      ['car', 'מכונית', 'f', 'מכוניות', 'in'],
+      ['beach', 'חוף', 'm', 'חופים', 'on'],
+      ['forest', 'יער', 'm', 'יערות', 'in'],
+      ['room', 'חדר', 'm', 'חדרים', 'in'],
+      ['street', 'רחוב', 'm', 'רחובות', 'on'],
+      ['farm', 'חווה', 'f', 'חוות', 'on'],
     ]);
+    expect(l9.find((w) => w.id === 'car')!.image).toBe('emoji:1f697');
+    expect(words.some((w) => w.id === 'school')).toBe(false);
+    for (const w of words) if (w.prep !== undefined) expect(w.pos, w.id).toBe('noun');
     for (const l of c.levels) expect(l.patterns.length, `L${l.level}`).toBe(l.level === 9 ? 2 : 1);
     expect(c.levels[8].patterns.map((p) => p.id)).toEqual(['p9-adj-subj-ing-place', 'p9-yesterday-place']);
     expect(c.levels[7].patterns.map((p) => p.id)).toEqual(['p8-on-day-i']);
@@ -162,7 +165,7 @@ describe('content', () => {
       for (const p of l.patterns) {
         for (const t of p.templates) {
           const text = [...t.en, t.he].join(' ');
-          for (const m of text.matchAll(/\{([A-Z]+)(?:\+s|\+ing|\+ed|\.inf|\.past|:[^}]*)?\}/g)) {
+          for (const m of text.matchAll(/\{([A-Z]+)(?:\+s|\+ing|\+ed|\.inf|\.past|\.prep|:[^}]*)?\}/g)) {
             if (m[1] === 'ZE' || m[1] === 'HU') continue;
             expect(Object.keys(t.slots), `${p.id} {${m[1]}}`).toContain(m[1]);
           }

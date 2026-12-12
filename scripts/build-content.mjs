@@ -9,7 +9,8 @@ const outFile = join(root, 'src', 'content', 'content.json');
 
 const GAMES = ['picture-match', 'word-match', 'hear-and-tap', 'build-sentence', 'sentence-pick', 'balloon-hangman', 'unscramble'];
 const POS = ['noun', 'adj', 'verb'];
-const TAGS = ['animate', 'person', 'day', 'place'];
+const TAGS = ['animate', 'person', 'day', 'place', 'time'];
+const PREPS = ['in', 'on'];
 const POS_MSG = "must be 'noun', 'adj' or 'verb'";
 
 function fail(file, field, msg) {
@@ -28,6 +29,10 @@ function validateWord(file, w, i, level) {
   if (w.countable !== undefined && typeof w.countable !== 'boolean') fail(file, `${f}.countable`, 'must be boolean');
   if (w.likesSingular !== undefined && typeof w.likesSingular !== 'boolean') fail(file, `${f}.likesSingular`, 'must be boolean');
   if (w.likesSingular !== undefined && w.pos !== 'noun') fail(file, `${f}.likesSingular`, 'is for nouns only');
+  if (w.prep !== undefined) {
+    if (!PREPS.includes(w.prep)) fail(file, `${f}.prep`, `must be one of ${PREPS.join('/')}`);
+    if (w.pos !== 'noun') fail(file, `${f}.prep`, 'is for nouns only');
+  }
   if (w.tags !== undefined) {
     if (!Array.isArray(w.tags) || !w.tags.every((t) => TAGS.includes(t))) fail(file, `${f}.tags`, `must be an array of ${TAGS.join('/')}`);
     if (w.pos !== 'noun') fail(file, `${f}.tags`, 'is for nouns only');
@@ -75,6 +80,35 @@ export function validateLevel(file, l) {
   l.patterns.forEach((p, i) => validatePattern(file, p, i, l.level));
 }
 
+/** The words that may fill a slot (same rules as sentences.ts `fitsSlot`). */
+function fits(w, s) {
+  if (w.pos !== s.pos) return false;
+  if (s.countable === true && w.countable === false) return false;
+  if (s.tag !== undefined && !w.tags?.includes(s.tag)) return false;
+  if (s.excludeTag !== undefined && w.tags?.includes(s.excludeTag)) return false;
+  if (s.requires === 'enEd' && !w.enEd) return false;
+  return true;
+}
+
+/** `{X.prep}` needs every word that can fill slot X (at levels <= the pattern's) to carry `prep`. */
+export function validatePreps(levels) {
+  const words = levels.flatMap((l) => l.words);
+  for (const l of levels)
+    for (const p of l.patterns)
+      p.templates.forEach((t, j) => {
+        for (const tok of t.en) {
+          const m = /^\{(\w+)\.prep\}$/.exec(tok);
+          if (!m) continue;
+          const slot = t.slots[m[1]];
+          const where = `patterns[${p.id}].templates[${j}].en`;
+          if (!slot) fail(`level ${l.level}`, where, `uses {${m[1]}.prep} without a ${m[1]} slot`);
+          for (const w of words)
+            if (w.level <= p.level && fits(w, slot) && w.prep === undefined)
+              fail(`level ${l.level}`, where, `uses {${m[1]}.prep} but "${w.id}" has no prep`);
+        }
+      });
+}
+
 function main() {
   const files = readdirSync(levelsDir).filter((f) => f.endsWith('.json')).sort();
   const levels = files.map((file) => {
@@ -82,6 +116,7 @@ function main() {
     validateLevel(file, level);
     return level;
   });
+  validatePreps(levels);
 
   const version = parseInt(createHash('sha1').update(JSON.stringify(levels)).digest('hex').slice(0, 8), 16);
   mkdirSync(dirname(outFile), { recursive: true });
