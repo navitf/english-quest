@@ -51,6 +51,7 @@ describe('Home', () => {
         onParentGate={() => {}}
         onMoveItem={() => {}}
         onColouring={() => {}}
+        onCostume={() => {}}
       />,
     );
 
@@ -81,11 +82,36 @@ describe('Home', () => {
           onParentGate={() => {}}
           onMoveItem={() => {}}
           onColouring={() => {}}
+          onCostume={() => {}}
         />,
       );
     expect(home(true)).not.toContain('Colouring');
     expect(withPage(['rug', 'lamp'])).not.toContain('Colouring');
     expect(withPage(['rug', 'lamp', 'page-cat'])).toMatch(/<button[^>]*>Colouring<\/button>/);
+  });
+
+  it('shows the wardrobe only once a costume is unlocked, with the equipped one pressed', () => {
+    const withCostumes = (unlocked: string[], costume: string | null) =>
+      render(
+        <Home
+          progress={{ ...progress, unlocked, costume }}
+          content={rawContent as unknown as Content}
+          audio={audio(true)}
+          onPlay={() => {}}
+          onPickTopic={() => {}}
+          onParentGate={() => {}}
+          onMoveItem={() => {}}
+          onColouring={() => {}}
+          onCostume={() => {}}
+        />,
+      );
+    expect(home(true)).not.toContain('wardrobe');
+    expect(withCostumes(['rug', 'crown'], null)).not.toContain('wardrobe');
+    const html = withCostumes(['rug', 'party-hat', 'bow'], 'bow');
+    expect(html.match(/class="wardrobe-btn( on)?"/g)).toHaveLength(2);
+    expect(html).toMatch(/<button[^>]*aria-label="Bow"[^>]*aria-pressed="true"|<button[^>]*aria-pressed="true"[^>]*aria-label="Bow"/);
+    expect(html).toContain('🎩');
+    expect(html).not.toMatch(/[\u0590-\u05FF]/);
   });
 
   it('shows the noVoice note only when audio is unavailable', () => {
@@ -119,7 +145,23 @@ describe('Reward', () => {
   it('shows the unlocked item name when provided', () => {
     const html = reward('lamp', false);
     expect(html).toContain('Lamp');
+    expect(html).toContain('🪔');
     expect(html).toContain('New!');
+  });
+
+  it('announces a new colouring page with its picture', () => {
+    const html = reward('page-cat', false);
+    expect(html).toContain('New colouring page!');
+    expect(html).toContain('img/cat.svg');
+    expect(html).not.toContain('New costume!');
+  });
+
+  it('announces a new costume with its emoji', () => {
+    const html = reward('sunglasses', false);
+    expect(html).toContain('New costume!');
+    expect(html).toContain('🕶️');
+    expect(html).toContain('Sunglasses');
+    expect(html).not.toContain('New colouring page!');
   });
 
   it('shows Topic complete! only when leveledUp', () => {
@@ -155,6 +197,28 @@ describe('Room', () => {
     expect(html.match(/class="room-frame"/g)).toHaveLength(2);
     expect(html).toContain('left:33%');
     expect(html.match(/class="room-item"/g)).toHaveLength(1);
+  });
+});
+
+describe('Room costume', () => {
+  const p = (costume: string | null) => ({
+    ...defaultProgress(1),
+    companion: { kind: 'cat' as const, name: 'Mitzi' },
+    unlocked: ['party-hat', 'scarf'],
+    costume,
+  });
+
+  it('draws the equipped costume over the companion at its anchor', () => {
+    const html = render(<Room progress={p('scarf')} onMove={() => {}} />);
+    expect(html).toContain('class="room-costume costume-neck"');
+    expect(html).toContain('🧣');
+    expect(html).not.toContain('🎩');
+  });
+
+  it('draws nothing when no costume is equipped, and costumes never appear as room items', () => {
+    const html = render(<Room progress={p(null)} onMove={() => {}} />);
+    expect(html).not.toContain('room-costume');
+    expect(html).not.toContain('room-item');
   });
 });
 

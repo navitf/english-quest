@@ -3,7 +3,7 @@ import { useRef, useState } from 'preact/hooks';
 import { companionSrc } from '../screens/Welcome';
 import type { Progress } from '../storage/progress-store';
 import { LineArt } from '../coloring/LineArt';
-import { defaultPosition, pagePrize, pageSrc, roomItem } from './catalog';
+import { costumePrize, defaultPosition, pagePrize, pageSrc, roomItem } from './catalog';
 
 type CompanionProps = Pick<
   PartialImgHTMLAttributes<HTMLImageElement>,
@@ -90,6 +90,7 @@ export function Room({ progress, onMove, companionProps }: Props) {
   };
 
   const companion = progress.companion;
+  const costume = progress.costume ? costumePrize(progress.costume) : undefined;
 
   return (
     <div class="room" ref={box}>
@@ -119,7 +120,14 @@ export function Room({ progress, onMove, companionProps }: Props) {
       })}
       {companion && (
         <div class="room-companion">
-          <img src={companionSrc(companion.kind)} alt="" draggable={false} {...companionProps} />
+          <div class="room-companion-figure">
+            <img src={companionSrc(companion.kind)} alt="" draggable={false} {...companionProps} />
+            {costume && (
+              <span class={`room-costume costume-${costume.anchor}`} aria-hidden="true">
+                {costume.emoji}
+              </span>
+            )}
+          </div>
           <div class="room-name">{companion.name}</div>
         </div>
       )}

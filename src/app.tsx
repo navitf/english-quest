@@ -148,6 +148,7 @@ function MainApp() {
           onParentGate={() => setScreen('gate')}
           onMoveItem={(id, x, y) => setProgress({ ...progress, room: { ...progress.room, [id]: { x, y } } })}
           onColouring={() => setScreen('gallery')}
+          onCostume={(id) => setProgress({ ...progress, costume: id })}
         />
       );
     case 'gallery':

@@ -1176,3 +1176,71 @@ span.slot-filled {
   height: 100%;
   pointer-events: none;
 }
+
+/* Costumes */
+.room-companion-figure {
+  position: relative;
+  width: 180px;
+  height: 180px;
+}
+
+.room-costume {
+  position: absolute;
+  left: 50%;
+  font-size: 81px; /* ~45% of the companion */
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  user-select: none;
+}
+
+.costume-head {
+  top: 6%;
+}
+
+.costume-eyes {
+  top: 46%;
+}
+
+.costume-neck {
+  top: 97%;
+}
+
+.costume-hand {
+  left: 92%;
+  top: 62%;
+}
+
+.wardrobe {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  max-width: 360px;
+}
+
+.wardrobe-btn {
+  min-width: 64px;
+  min-height: 64px;
+  padding: 0;
+  font-size: 40px;
+  line-height: 1;
+  border: 3px solid transparent;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 4px 0 #c5d3c0;
+  cursor: pointer;
+}
+
+.wardrobe-btn.on {
+  border-color: #3f9b4f;
+  background: #e4f4de;
+}
+
+.reward-page {
+  width: clamp(120px, 22vh, 200px);
+  height: clamp(120px, 22vh, 200px);
+  border-radius: 18px;
+  padding: 8px;
+  box-shadow: 0 4px 0 #c5d3c0;
+}
