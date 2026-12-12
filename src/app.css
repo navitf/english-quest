@@ -810,3 +810,41 @@ span.slot-filled {
     font-size: 80px;
   }
 }
+
+/* Parent view (Hebrew, RTL) */
+.parent {
+  height: 100%;
+  overflow-y: auto;
+  padding: 16px 24px 48px;
+  font-family: Nunito, system-ui, sans-serif;
+  text-align: right;
+  background: #fffdf6;
+}
+.parent h1, .parent h2, .parent h3 { margin: 8px 0; }
+.parent.gate { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.parent-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.parent button, .parent .btn { min-height: 56px; }
+.pinpad { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.pinpad.shake { animation: pin-shake 0.4s; }
+@keyframes pin-shake { 25% { transform: translateX(-12px); } 75% { transform: translateX(12px); } }
+.pin-dots { display: flex; gap: 16px; font-size: 32px; direction: ltr; }
+.pin-error { min-height: 28px; color: #b3261e; font-weight: 700; }
+.pin-keys { display: grid; grid-template-columns: repeat(3, 72px); gap: 12px; direction: ltr; }
+.pin-key { min-width: 72px; min-height: 72px; padding: 0; }
+.buckets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.bucket { background: #fff; border-radius: 12px; padding: 8px 12px; box-shadow: 0 2px 0 #c5d3c0; }
+.bucket-strong { border-top: 6px solid #3f9b4f; }
+.bucket-learning { border-top: 6px solid #e0a800; }
+.bucket-weak { border-top: 6px solid #d9534f; }
+.bucket ul { margin: 0; padding: 0 16px 0 0; }
+.bars { list-style: none; margin: 0; padding: 0; }
+.bars li { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.bar-day { width: 56px; }
+.bar-track { flex: 1; background: #e8efe5; border-radius: 6px; height: 16px; overflow: hidden; }
+.bar-fill { background: #3f9b4f; height: 100%; }
+.bar-min { width: 64px; }
+.settings-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+.settings-panel { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 12px; }
+.settings-panel textarea { width: 100%; font-size: 14px; }
+.settings-msg { font-weight: 700; }
+.parent-credit { margin-top: 32px; font-size: 14px; color: #5a655a; }

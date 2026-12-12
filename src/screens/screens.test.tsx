@@ -4,6 +4,9 @@ import { Welcome } from './Welcome';
 import { Home } from './Home';
 import { Reward } from './Reward';
 import { Round } from './Round';
+import { Parent } from './Parent';
+import { ParentGate } from './ParentGate';
+import { newItem } from '../engine/srs';
 import rawContent from '../content/content.json';
 import type { Content } from '../content/schema';
 import { Room } from '../room/Room';
@@ -118,5 +121,26 @@ describe('Round', () => {
     expect(html.match(/class="round-dot/g)!.length).toBeGreaterThanOrEqual(2);
     expect(html).toMatch(/<button[^>]*>Got it!<\/button>/);
     expect(html).not.toMatch(/[\u0590-\u05FF]/);
+  });
+});
+
+describe('ParentGate', () => {
+  it('renders the Hebrew title and ten digit buttons', () => {
+    const html = render(<ParentGate pin="1234" onOpen={() => {}} onCancel={() => {}} />);
+    expect(html).toContain(he.gateTitle);
+    for (const d of '0123456789') expect(html).toMatch(new RegExp(`<button[^>]*>${d}</button>`));
+  });
+});
+
+describe('Parent', () => {
+  it('is RTL with bucket titles, credit, and a strong word under the strong bucket', () => {
+    const p = { ...defaultProgress(1), items: { cat: { ...newItem('cat', 'word'), seen: true, strength: 0.9 } } };
+    const html = render(
+      <Parent progress={p} setProgress={() => {}} content={rawContent as unknown as Content} onHome={() => {}} onReset={() => {}} />,
+    );
+    expect(html).toContain('dir="rtl"');
+    for (const t of [he.bucketStrong, he.bucketLearning, he.bucketWeak, he.credit]) expect(html).toContain(t);
+    const strong = html.slice(html.indexOf('bucket-strong'), html.indexOf('bucket-learning'));
+    expect(strong).toContain('cat');
   });
 });

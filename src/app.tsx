@@ -7,6 +7,8 @@ import type { Slot } from './engine/scheduler';
 import { buildTask } from './engine/task-builder';
 import { GameView } from './games/GameView';
 import { Home } from './screens/Home';
+import { Parent } from './screens/Parent';
+import { ParentGate } from './screens/ParentGate';
 import { Reward } from './screens/Reward';
 import { Round } from './screens/Round';
 import type { RewardInfo } from './screens/round-finish';
@@ -15,7 +17,7 @@ import { defaultProgress, loadProgress, saveProgress, type Progress } from './st
 
 const content = rawContent as unknown as Content;
 
-export type Screen = 'loading' | 'welcome' | 'home' | 'round' | 'reward' | 'parent';
+export type Screen = 'loading' | 'welcome' | 'home' | 'round' | 'reward' | 'gate' | 'parent';
 
 function makeAudio(): Promise<AudioProvider> {
   if (typeof window === 'undefined' || typeof window.speechSynthesis === 'undefined') {
@@ -106,7 +108,7 @@ function MainApp() {
           progress={progress}
           audio={audio}
           onPlay={() => setScreen('round')}
-          onParentGate={() => setScreen('parent')}
+          onParentGate={() => setScreen('gate')}
           onMoveItem={(id, x, y) => setProgress({ ...progress, room: { ...progress.room, [id]: { x, y } } })}
         />
       );
@@ -134,7 +136,17 @@ function MainApp() {
           onHome={() => setScreen('home')}
         />
       );
+    case 'gate':
+      return <ParentGate pin={progress.parentPin} onOpen={() => setScreen('parent')} onCancel={() => setScreen('home')} />;
     case 'parent':
-      return <div>parent</div>;
+      return (
+        <Parent
+          progress={progress}
+          setProgress={setProgress}
+          content={content}
+          onHome={() => setScreen('home')}
+          onReset={() => setScreen('welcome')}
+        />
+      );
   }
 }
