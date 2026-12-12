@@ -4,18 +4,19 @@ import { he } from '../i18n/he';
 import type { Progress } from '../storage/progress-store';
 import { Button } from '../ui/Button';
 import { createLongPress, type LongPress } from '../ui/long-press';
-import { companionSrc } from './Welcome';
+import { Room } from '../room/Room';
 
 interface Props {
   progress: Progress;
   audio: AudioProvider;
   onPlay: () => void;
   onParentGate: () => void;
+  onMoveItem: (id: string, x: number, y: number) => void;
 }
 
 const PARENT_HOLD_MS = 3000;
 
-export function Home({ progress, audio, onPlay, onParentGate }: Props) {
+export function Home({ progress, audio, onPlay, onParentGate, onMoveItem }: Props) {
   const gateCb = useRef(onParentGate);
   gateCb.current = onParentGate;
   const gate = useRef<LongPress | null>(null);
@@ -24,27 +25,21 @@ export function Home({ progress, audio, onPlay, onParentGate }: Props) {
   }
   useEffect(() => () => gate.current?.cancel(), []);
 
-  const companion = progress.companion;
-
   return (
     <div class="home">
       <div class="home-room">
-        {companion && (
-          <>
-            <img
-              class="home-companion"
-              src={companionSrc(companion.kind)}
-              alt=""
-              draggable={false}
-              onPointerDown={() => gate.current!.down()}
-              onPointerUp={() => gate.current!.up()}
-              onPointerCancel={() => gate.current!.cancel()}
-              onPointerLeave={() => gate.current!.cancel()}
-              onContextMenu={(e) => e.preventDefault()}
-            />
-            <div class="home-name">{companion.name}</div>
-          </>
-        )}
+        <Room
+          progress={progress}
+          onMove={onMoveItem}
+          companionProps={{
+            class: 'home-companion',
+            onPointerDown: () => gate.current!.down(),
+            onPointerUp: () => gate.current!.up(),
+            onPointerCancel: () => gate.current!.cancel(),
+            onPointerLeave: () => gate.current!.cancel(),
+            onContextMenu: (e) => e.preventDefault(),
+          }}
+        />
       </div>
       <div class="home-side">
         <div class="home-stars">

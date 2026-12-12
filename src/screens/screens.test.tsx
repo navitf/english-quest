@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'preact-render-to-string';
 import { Welcome } from './Welcome';
 import { Home } from './Home';
+import { Reward } from './Reward';
+import { Round } from './Round';
+import rawContent from '../content/content.json';
+import type { Content } from '../content/schema';
+import { Room } from '../room/Room';
 import { he } from '../i18n/he';
 import { defaultProgress } from '../storage/progress-store';
 import type { AudioProvider } from '../audio/audio-provider';
@@ -31,7 +36,7 @@ describe('Home', () => {
   const progress = { ...defaultProgress(1), companion: { kind: 'fox' as const, name: 'Rosie' }, stars: 17 };
   const home = (available: boolean) =>
     render(
-      <Home progress={progress} audio={audio(available)} onPlay={() => {}} onParentGate={() => {}} />,
+      <Home progress={progress} audio={audio(available)} onPlay={() => {}} onParentGate={() => {}} onMoveItem={() => {}} />,
     );
 
   it('renders the companion name, star count and a Play button', () => {
@@ -45,5 +50,73 @@ describe('Home', () => {
     expect(home(false)).toContain(he.noVoice);
     expect(home(true)).not.toContain(he.noVoice);
     expect(home(true)).not.toMatch(/[֐-׿]/);
+  });
+});
+
+describe('Reward', () => {
+  const reward = (unlockedNow: string | null, leveledUp: boolean, starsEarned = 7) =>
+    render(
+      <Reward
+        reward={{ starsEarned, unlockedNow, leveledUp }}
+        level={2}
+        audio={audio(true)}
+        onPlayAgain={() => {}}
+        onHome={() => {}}
+      />,
+    );
+
+  it('shows +N stars and the two buttons', () => {
+    const html = reward(null, false);
+    expect(html).toContain('+7');
+    expect(html).toMatch(/<button[^>]*>Play again<\/button>/);
+    expect(html).toMatch(/<button[^>]*>My room<\/button>/);
+    expect(html).not.toContain('New!');
+    expect(html).not.toMatch(/[\u0590-\u05FF]/);
+  });
+
+  it('shows the unlocked item name when provided', () => {
+    const html = reward('lamp', false);
+    expect(html).toContain('Lamp');
+    expect(html).toContain('New!');
+  });
+
+  it('shows Level up! only when leveledUp', () => {
+    expect(reward(null, true)).toContain('Level up!');
+    expect(reward(null, true)).toContain('Level 2');
+    expect(reward(null, false)).not.toContain('Level up!');
+  });
+});
+
+describe('Room', () => {
+  it('renders one element per unlocked item', () => {
+    const p = {
+      ...defaultProgress(1),
+      companion: { kind: 'cat' as const, name: 'Mitzi' },
+      unlocked: ['rug', 'lamp', 'crown'],
+      room: { rug: { x: 10, y: 20 } },
+    };
+    const html = render(<Room progress={p} onMove={() => {}} />);
+    expect(html.match(/class="room-item"/g)).toHaveLength(3);
+    expect(html).toContain('left:10%');
+    expect(html).toContain('Mitzi');
+    expect(render(<Room progress={defaultProgress(1)} onMove={() => {}} />)).not.toContain('room-item');
+  });
+});
+
+describe('Round', () => {
+  it('starts a fresh round with progress dots and an introduce card, no Hebrew', () => {
+    const p = { ...defaultProgress(1), companion: { kind: 'cat' as const, name: 'Mitzi' } };
+    const html = render(
+      <Round
+        progress={p}
+        setProgress={() => {}}
+        audio={audio(true)}
+        content={rawContent as unknown as Content}
+        onFinish={() => {}}
+      />,
+    );
+    expect(html.match(/class="round-dot/g)!.length).toBeGreaterThanOrEqual(2);
+    expect(html).toMatch(/<button[^>]*>Got it!<\/button>/);
+    expect(html).not.toMatch(/[\u0590-\u05FF]/);
   });
 });

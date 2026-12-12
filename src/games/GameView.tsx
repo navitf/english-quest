@@ -1,0 +1,22 @@
+import { BalloonHangman } from './BalloonHangman';
+import { BuildSentence } from './BuildSentence';
+import { HearAndTap } from './HearAndTap';
+import { PictureMatch } from './PictureMatch';
+import type { GameProps } from './types';
+import { WordMatch } from './WordMatch';
+
+/** Renders the game component for `task`. The caller must key this per task. */
+export function GameView({ task, ...props }: GameProps) {
+  switch (task.game) {
+    case 'picture-match':
+      return <PictureMatch {...props} task={task} />;
+    case 'word-match':
+      return <WordMatch {...props} task={task} />;
+    case 'hear-and-tap':
+      return <HearAndTap {...props} task={task} />;
+    case 'build-sentence':
+      return <BuildSentence {...props} task={task} />;
+    case 'balloon-hangman':
+      return <BalloonHangman {...props} task={task} />;
+  }
+}

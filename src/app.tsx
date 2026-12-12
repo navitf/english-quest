@@ -5,12 +5,11 @@ import type { Content } from './content/schema';
 import { seeded } from './engine/rng';
 import type { Slot } from './engine/scheduler';
 import { buildTask } from './engine/task-builder';
-import { BalloonHangman } from './games/BalloonHangman';
-import { BuildSentence } from './games/BuildSentence';
-import { HearAndTap } from './games/HearAndTap';
-import { PictureMatch } from './games/PictureMatch';
-import { WordMatch } from './games/WordMatch';
+import { GameView } from './games/GameView';
 import { Home } from './screens/Home';
+import { Reward } from './screens/Reward';
+import { Round } from './screens/Round';
+import type { RewardInfo } from './screens/round-finish';
 import { Welcome } from './screens/Welcome';
 import { defaultProgress, loadProgress, saveProgress, type Progress } from './storage/progress-store';
 
@@ -54,18 +53,7 @@ function DevGame({ game }: { game: string }) {
       setSeed((s) => s + 1);
     },
   };
-  switch (task.game) {
-    case 'picture-match':
-      return <PictureMatch key={seed} {...props} task={task} />;
-    case 'word-match':
-      return <WordMatch key={seed} {...props} task={task} />;
-    case 'hear-and-tap':
-      return <HearAndTap key={seed} {...props} task={task} />;
-    case 'build-sentence':
-      return <BuildSentence key={seed} {...props} task={task} />;
-    case 'balloon-hangman':
-      return <BalloonHangman key={seed} {...props} task={task} />;
-  }
+  return <GameView key={seed} {...props} task={task} />;
 }
 
 export function App() {
@@ -77,6 +65,7 @@ function MainApp() {
   const [screen, setScreen] = useState<Screen>('loading');
   const [progress, setProgressState] = useState<Progress | null>(null);
   const [audio, setAudio] = useState<AudioProvider>(nullAudio);
+  const [reward, setReward] = useState<RewardInfo | null>(null);
 
   const setProgress = useCallback((p: Progress) => {
     setProgressState(p);
@@ -118,12 +107,33 @@ function MainApp() {
           audio={audio}
           onPlay={() => setScreen('round')}
           onParentGate={() => setScreen('parent')}
+          onMoveItem={(id, x, y) => setProgress({ ...progress, room: { ...progress.room, [id]: { x, y } } })}
         />
       );
     case 'round':
-      return <div>round</div>;
+      return (
+        <Round
+          progress={progress}
+          setProgress={setProgress}
+          audio={audio}
+          content={content}
+          onFinish={(r) => {
+            setReward(r);
+            setScreen('reward');
+          }}
+        />
+      );
     case 'reward':
-      return <div>reward</div>;
+      if (!reward) return <div class="loading">…</div>;
+      return (
+        <Reward
+          reward={reward}
+          level={progress.currentLevel}
+          audio={audio}
+          onPlayAgain={() => setScreen('round')}
+          onHome={() => setScreen('home')}
+        />
+      );
     case 'parent':
       return <div>parent</div>;
   }
