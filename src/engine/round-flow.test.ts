@@ -83,7 +83,7 @@ function simulate(n: number, perDay = 3) {
     const out = playRound(p, now);
     p = out.p;
     rounds.push({ round: r + 1, level, slots: out.slots });
-    for (const id of ['p1-it-is-a', 'p2-the-noun-is-color', 'p3-i-have-i-like'])
+    for (const id of content.levels.flatMap((l) => l.patterns.map((x) => x.id)))
       if (p.items[id]?.seen && introducedAt[id] === undefined) introducedAt[id] = r + 1;
     if (p.currentLevel > level) unlockedAt[p.currentLevel] = r + 1;
   }
@@ -161,9 +161,11 @@ describe('round flow (integration)', () => {
     const { p, rounds, unlockedAt, introducedAt } = simulate(40);
     const sizes = rounds.map((r) => r.slots.length);
     console.log(
-      `[sim] 40 rounds (3/day): L2 unlocked at round ${unlockedAt[2] ?? '-'}, L3 at ${unlockedAt[3] ?? '-'}; ` +
-        `introduced p1@${introducedAt['p1-it-is-a'] ?? '-'} p2@${introducedAt['p2-the-noun-is-color'] ?? '-'} ` +
-        `p3@${introducedAt['p3-i-have-i-like'] ?? '-'}; slots/round min=${Math.min(...sizes)} max=${Math.max(...sizes)}; ` +
+      `[sim] 40 rounds (3/day), ${content.levels.length} levels: unlocked ` +
+        content.levels.slice(1).map((l) => `L${l.level}@${unlockedAt[l.level] ?? '-'}`).join(' ') +
+        '; introduced ' +
+        content.levels.flatMap((l) => l.patterns).map((x) => `${x.id.split('-')[0]}@${introducedAt[x.id] ?? '-'}`).join(' ') +
+        `; slots/round min=${Math.min(...sizes)} max=${Math.max(...sizes)}; ` +
         `max hangman/round=${Math.max(...rounds.map((r) => hangmen(r.slots)))}, ` +
         `max same-item/round=${Math.max(...rounds.map((r) => maxPerItem(r.slots)))}; final level ${p.currentLevel}`,
     );
@@ -182,7 +184,13 @@ describe('round flow (integration)', () => {
     expect(p.currentLevel).toBeGreaterThanOrEqual(2);
     expect(introducedAt['p1-it-is-a']).toBeDefined();
     expect(introducedAt['p1-it-is-a']).toBeLessThanOrEqual(unlockedAt[2]);
-    if (unlockedAt[3]) expect(introducedAt['p2-the-noun-is-color']).toBeLessThanOrEqual(unlockedAt[3]);
+    // each level's pattern is introduced before the next level opens (focus follows auto-advance)
+    for (const l of content.levels)
+      for (const x of l.patterns)
+        if (unlockedAt[l.level + 1]) expect(introducedAt[x.id], x.id).toBeLessThanOrEqual(unlockedAt[l.level + 1]);
+    // levels open in order
+    const opened = Object.keys(unlockedAt).map(Number);
+    for (const lv of opened) if (lv > 2) expect(unlockedAt[lv - 1], `L${lv}`).toBeLessThan(unlockedAt[lv]);
     // every level-1 item was introduced before level 2 opened
     for (const id of levelItemIds(content, 1)) expect(p.items[id].seen, id).toBe(true);
   });
