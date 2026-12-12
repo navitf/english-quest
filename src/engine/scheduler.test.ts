@@ -111,6 +111,14 @@ describe('composeRound', () => {
     }
   });
 
+  it('a word and its spelling never share a round even when both are due in the same batch', () => {
+    const p = progress([
+      ...words1.map((id) => seen(id, { strength: 0.3, due: now - 1 })),
+      ...words1.map((id) => seen(spellingId(id), { strength: 0.3, due: now - 1 })),
+    ]);
+    for (let seed = 0; seed < 30; seed++) expectCaps(composeRound(p, content, now, seeded(seed), true));
+  });
+
   it('a word and its spelling never share a round', () => {
     const p = progress([
       ...words1.map((id) => seen(id, { strength: 0.65, due: now - 1 })),
@@ -282,15 +290,24 @@ describe('composeRound', () => {
     expect(slots.map((s) => s.itemId)).toEqual([words1[0], words1[0]]);
   });
 
-  it('topic focus: seen items of a higher topic still come back for review', () => {
-    const p = progress(
-      [...words1.map((id) => seen(id, { strength: 0.9 })), ...words2.slice(0, 4).map((id) => seen(id, { strength: 0.2, due: now - 1 }))],
-      1, // focus back on Animal Garden
-    );
-    const slots = composeRound(p, content, now, seeded(2), true);
-    expect(words2.slice(0, 4).every((id) => ids(slots).has(id))).toBe(true);
-    // unseen higher-topic items are not introduced while another topic is in focus
-    expect(slots.filter((s) => s.introduce).every((s) => !words2.includes(s.itemId))).toBe(true);
+  it('topic focus: only the focused topic and its natural mixes take part (colors with animals)', () => {
+    const everything = [
+      ...words1.map((id) => seen(id, { strength: 0.2, due: now - 1 })),
+      ...words2.map((id) => seen(id, { strength: 0.2, due: now - 1 })),
+      ...content.levels[2].words.map((w) => seen(w.id, { strength: 0.2, due: now - 1 })),
+      ...content.levels[3].words.map((w) => seen(w.id, { strength: 0.2, due: now - 1 })),
+    ];
+    // focus Colors (2): animals (1) and food (3) may join, people (4) may not
+    const colors = composeRound(progress(everything, 2), content, now, seeded(2), true);
+    const lv = (id: string) => content.levels.find((l) => l.words.some((w) => w.id === id))!.level;
+    for (const id of ids(colors)) expect([1, 2, 3], id).toContain(lv(id));
+    expect([...ids(colors)].some((id) => lv(id) === 1 || lv(id) === 3)).toBe(true);
+    // focus People (4): nothing from other topics, even when due
+    const people = composeRound(progress(everything, 4), content, now, seeded(2), true);
+    for (const id of ids(people)) expect(lv(id), id).toBe(4);
+    // focus Animals (1): colors may join, food may not
+    const animals = composeRound(progress(everything, 1), content, now, seeded(2), true);
+    for (const id of ids(animals)) expect([1, 2], id).toContain(lv(id));
   });
 
   it('topic focus: picking a later topic introduces its words right away', () => {

@@ -57,6 +57,8 @@ export interface Level {
   words: Word[];
   patterns: Pattern[];
   games: GameId[];
+  /** Other levels whose words may appear in a round while this topic is in focus (natural fits only). */
+  mixWith?: number[];
 }
 export interface Content {
   version: number;

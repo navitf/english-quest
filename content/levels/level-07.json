@@ -10,6 +10,11 @@
     "balloon-hangman",
     "unscramble"
   ],
+  "mixWith": [
+    1,
+    4,
+    6
+  ],
   "words": [
     {
       "id": "sun",

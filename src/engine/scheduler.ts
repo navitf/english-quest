@@ -269,11 +269,14 @@ export function composeRound(
   const items = materializeItems(p, content);
   const games = new Map<string, GameId[]>();
   const all: Cand[] = [];
-  // currentLevel is the topic in focus: its items (and lower levels') may be introduced; items of
-  // higher topics take part only once seen (review), so switching topics never loses them.
+  // currentLevel is the topic in focus. A round draws only on that topic plus the topics its
+  // content lists in `mixWith` (natural fits, e.g. colors with animals); words of other topics
+  // wait until she picks them again. Grammar templates may still use earlier words.
+  const focus = content.levels.find((l) => l.level === p.currentLevel);
+  const allowedLevels = new Set<number>([p.currentLevel, ...(focus?.mixWith ?? [])]);
   for (const e of contentIndex(content)) {
     const state = items[e.id];
-    if (!state || (e.level > p.currentLevel && !state.seen)) continue;
+    if (!state || !allowedLevels.has(e.level)) continue;
     all.push({ ...e, state });
     games.set(e.id, gamesFor(e, content, audioAvailable));
   }
@@ -287,12 +290,16 @@ export function composeRound(
   };
   const seenCount = eligible.filter((c) => c.state.seen).length;
   const newLimit = seenCount < THIN_SEEN ? MAX_NEW_THIN : MAX_NEW;
-  // order: review, not-solid, new, solid, backfill — each pick excludes families already chosen
-  chosen.push(...selectDueReview(remaining(), now, rnd));
-  chosen.push(...selectNotSolid(remaining(), p.currentLevel, rnd));
-  chosen.push(...selectNew(remaining(), all, p.currentLevel, newLimit));
-  chosen.push(...selectSolid(remaining(), rnd));
-  chosen.push(...selectBackfill(remaining(), chosen.length, rnd));
+  // order: review, not-solid, new, solid, backfill — a family (word + its spelling) enters a
+  // round at most once, also within a single selection batch
+  const add = (cands: Cand[]) => {
+    for (const c of cands) if (!families().has(family(c.id))) chosen.push(c);
+  };
+  add(selectDueReview(remaining(), now, rnd));
+  add(selectNotSolid(remaining(), p.currentLevel, rnd));
+  add(selectNew(remaining(), all, p.currentLevel, newLimit));
+  add(selectSolid(remaining(), rnd));
+  add(selectBackfill(remaining(), chosen.length, rnd));
   if (chosen.length === 0) return [];
 
   const isNew = (c: Cand) => !c.state.seen;

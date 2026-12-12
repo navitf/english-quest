@@ -1,5 +1,5 @@
 {
-  "version": 3005794884,
+  "version": 3387086573,
   "levels": [
     {
       "level": 1,
@@ -12,6 +12,9 @@
         "sentence-pick",
         "balloon-hangman",
         "unscramble"
+      ],
+      "mixWith": [
+        2
       ],
       "words": [
         {
@@ -183,6 +186,10 @@
         "balloon-hangman",
         "unscramble"
       ],
+      "mixWith": [
+        1,
+        3
+      ],
       "words": [
         {
           "id": "red",
@@ -314,6 +321,9 @@
         "sentence-pick",
         "balloon-hangman",
         "unscramble"
+      ],
+      "mixWith": [
+        2
       ],
       "words": [
         {
@@ -470,6 +480,7 @@
         "balloon-hangman",
         "unscramble"
       ],
+      "mixWith": [],
       "words": [
         {
           "id": "mom",
@@ -654,6 +665,10 @@
         "balloon-hangman",
         "unscramble"
       ],
+      "mixWith": [
+        1,
+        4
+      ],
       "words": [
         {
           "id": "run",
@@ -819,6 +834,11 @@
         "sentence-pick",
         "balloon-hangman",
         "unscramble"
+      ],
+      "mixWith": [
+        1,
+        4,
+        5
       ],
       "words": [
         {
@@ -1021,6 +1041,11 @@
         "balloon-hangman",
         "unscramble"
       ],
+      "mixWith": [
+        1,
+        4,
+        6
+      ],
       "words": [
         {
           "id": "sun",
@@ -1164,6 +1189,10 @@
         "sentence-pick",
         "balloon-hangman",
         "unscramble"
+      ],
+      "mixWith": [
+        5,
+        6
       ],
       "words": [
         {
@@ -1340,6 +1369,12 @@
         "sentence-pick",
         "balloon-hangman",
         "unscramble"
+      ],
+      "mixWith": [
+        1,
+        2,
+        5,
+        6
       ],
       "words": [
         {

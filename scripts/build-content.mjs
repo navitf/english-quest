@@ -76,6 +76,9 @@ export function validateLevel(file, l) {
   if (typeof l.level !== 'number') fail(file, 'level', 'must be a number');
   if (!isStr(l.name)) fail(file, 'name', 'must be a non-empty string');
   if (!Array.isArray(l.games) || !l.games.every((g) => GAMES.includes(g))) fail(file, 'games', 'must be an array of known game ids');
+  if (l.mixWith !== undefined) {
+    if (!Array.isArray(l.mixWith) || !l.mixWith.every((n) => Number.isInteger(n) && n !== l.level)) fail(file, 'mixWith', 'must be an array of other level numbers');
+  }
   if (!Array.isArray(l.words)) fail(file, 'words', 'must be an array');
   if (!Array.isArray(l.patterns)) fail(file, 'patterns', 'must be an array');
   l.words.forEach((w, i) => validateWord(file, w, i, l.level));

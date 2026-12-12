@@ -10,6 +10,9 @@
     "balloon-hangman",
     "unscramble"
   ],
+  "mixWith": [
+    2
+  ],
   "words": [
     {
       "id": "cat",

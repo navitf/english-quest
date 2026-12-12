@@ -228,8 +228,10 @@ consecutive right answers raise it.
 
 Topics (levels) are all open from the start: the home screen shows a card per
 topic and she chooses which one is in focus; new words come from the focused
-topic, and words from other topics she has already seen keep coming back for
-review. A topic counts as complete when every item has been seen and ≥ 80%
+topic, and only words from topics that naturally fit it (each level lists
+`mixWith`, e.g. Colors with Animals and Snack Time) join the round; other
+topics' words wait until she picks that topic again. Grammar sentences still
+draw on earlier words. (Changed 2026-12-12 at the parent's request.) A topic counts as complete when every item has been seen and ≥ 80%
 have strength ≥ 0.7; completing the focused topic celebrates and moves the
 focus to the next one, but she can switch back any time. Items never leave
 the review pool. (Changed 2026-12-12 at the parent's request: the child
