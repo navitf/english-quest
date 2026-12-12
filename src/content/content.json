@@ -1,5 +1,5 @@
 {
-  "version": 3499980351,
+  "version": 3537101840,
   "levels": [
     {
       "level": 1,
@@ -1631,7 +1631,10 @@
                 },
                 "PLACE": {
                   "pos": "noun",
-                  "tag": "place"
+                  "tag": "place",
+                  "excludeIds": [
+                    "car"
+                  ]
                 }
               }
             }

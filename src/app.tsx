@@ -75,7 +75,9 @@ function DevGame({ game }: { game: string }) {
   };
   const defaultItem = DEFAULT_ITEM[game] ?? (kind === 'pattern' ? 'p1-it-is-a' : kind === 'spelling' ? 'spell:cat' : 'cat');
   const slot: Slot = { itemId: params.get('item') ?? defaultItem, kind, mode, game: game as Slot['game'], introduce: false };
-  const seen = new Set(content.levels[0].words.map((w) => w.id));
+  // Stones only uses seen words (a 3-sentence story), so its dev route treats every word as seen.
+  const seenWords = game === 'stones' ? content.levels.flatMap((l) => l.words) : content.levels[0].words;
+  const seen = new Set(seenWords.map((w) => w.id));
   const task = buildTask(slot, content, seen, seeded(seed), audio.available);
   const props = {
     speak: (t: string) => {

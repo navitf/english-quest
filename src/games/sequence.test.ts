@@ -40,3 +40,32 @@ describe('sequence (Simon the parrot)', () => {
     expect(position(s, 'cow')).toBeNull();
   });
 });
+
+describe('recite (the parrot\'s voice)', () => {
+  it('speaks every word with a gap after each while alive', async () => {
+    const { recite } = await import('./sequence');
+    const said: string[] = [];
+    const gaps: number[] = [];
+    const ok = await recite(['cat', 'dog'], (w) => void said.push(w), async (ms) => void gaps.push(ms), () => true, 500);
+    expect(ok).toBe(true);
+    expect(said).toEqual(['cat', 'dog']);
+    expect(gaps).toEqual([500, 500]);
+  });
+  it('stops after any await once unmounted (no more words)', async () => {
+    const { recite } = await import('./sequence');
+    const said: string[] = [];
+    let alive = true;
+    const ok = await recite(
+      ['cat', 'dog', 'cow'],
+      (w) => {
+        said.push(w);
+        alive = false; // unmounted while the first word is read
+      },
+      async () => {},
+      () => alive,
+      500,
+    );
+    expect(ok).toBe(false);
+    expect(said).toEqual(['cat']);
+  });
+});

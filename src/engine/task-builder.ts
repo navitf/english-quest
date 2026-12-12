@@ -2,9 +2,10 @@ import type { Content, Pattern, Word } from '../content/schema';
 import type { Task } from '../games/types';
 import { shuffle } from './rng';
 import type { Slot } from './scheduler';
-import { fitsSlot, heDef, sentencesFor, type Sentence } from './sentences';
+import { fitsSlot, heDef, sentencesFor, staysSingular, type Sentence } from './sentences';
+import { NoStoryError, storyFrom } from './stories';
 import type { Cue } from './types';
-import { feedable, tintable } from './word-rules';
+import { feedable, pictureKey, tintable } from './word-rules';
 
 type Rnd = () => number;
 
@@ -462,6 +463,7 @@ function potion(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task
   const shelves: { slot: string; bottles: { wordId: string; cue: Cue; correct: boolean }[] }[] = [];
   tpl.en.forEach((tok, i) => {
     const m = SHELF_TOKEN.exec(tok);
+    const plural = tok.endsWith('+s}');
     if (!m) {
       parts.push({ label: sentence.en[i] });
       return;
@@ -477,7 +479,12 @@ function potion(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task
     parts.push({ shelf: shelves.length });
     shelves.push({
       slot: name,
-      bottles: shuffle(bottles, rnd).map((b) => ({ wordId: b.id, cue: { image: b.image }, correct: b.id === w.id })),
+      // A plural slot ("likes cats") shows three, like the sentence's own picture; uncountables stay single.
+      bottles: shuffle(bottles, rnd).map((b) => ({
+        wordId: b.id,
+        cue: plural && b.pos === 'noun' && !staysSingular(b) ? { image: b.image, count: 3 as const } : { image: b.image },
+        correct: b.id === w.id,
+      })),
     });
   });
   return {
@@ -497,7 +504,8 @@ const SUSPECTS = 6;
 /**
  * "Detective": six suspects, each the subject's picture (tinted by ADJ) with a verb badge and a
  * place badge when the template has PLACE. One matches the sentence; the others differ in at least
- * one slot (one-slot changes first, seen words first) and no two look the same. Untintable
+ * one slot (one-slot changes first, seen words first) and no two look the same (confusable verbs
+ * count as one picture). Untintable
  * adjectives (white) are never used: the tint could not be told apart.
  */
 function detective(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task {
@@ -516,7 +524,9 @@ function detective(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): T
       badges: [img(wordAt(s, 'VERB'))!, ...(place ? [place] : [])],
     };
   };
-  const key = (cue: Cue) => `${cue.image}|${cue.tint ?? ''}|${(cue.badges ?? []).join(',')}`;
+  // Confusable verbs (laugh / smile) count as one picture: no two tiles may look alike.
+  const key = (s: Sentence) =>
+    `${img(wordAt(s, 'SUBJ'))}|${wordAt(s, 'ADJ') ?? ''}|${pictureKey(wordAt(s, 'VERB')!)}|${wordAt(s, 'PLACE') ?? ''}`;
   const diffs = (s: Sentence) => s.wordIds.filter((id, k) => id !== sentence.wordIds[k]).length;
   const allSeen = (s: Sentence) => s.wordIds.every((id) => seen.has(id));
   const rank = (s: Sentence) => (diffs(s) === 1 ? 0 : 2) + (allSeen(s) ? 0 : 1);
@@ -528,14 +538,13 @@ function detective(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): T
     .sort((a, b) => rank(a.s) - rank(b.s) || a.i - b.i)
     .map((x) => x.s);
   const right = cueOf(sentence);
-  const keys = new Set([key(right)]);
+  const keys = new Set([key(sentence)]);
   const wrong: Cue[] = [];
   for (const s of others) {
     if (wrong.length === SUSPECTS - 1) break;
-    const cue = cueOf(s);
-    if (keys.has(key(cue))) continue;
-    keys.add(key(cue));
-    wrong.push(cue);
+    if (keys.has(key(s))) continue;
+    keys.add(key(s));
+    wrong.push(cueOf(s));
   }
   const suspects = shuffle([{ cue: right, correct: true }, ...wrong.map((cue) => ({ cue, correct: false }))], rnd);
   return {
@@ -550,37 +559,25 @@ function detective(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): T
 }
 
 /**
- * "Story stepping stones": the item's sentence plus two more of the same template and subject, each
- * a different verb/place picture (different verbs first, seen words first), in a shuffled story
- * order; the sentence tiles never start in order. Only subjects with at least three such pictures
- * are used (in p7 animals only "walked" and "waved", so its stories are about people).
+ * "Story stepping stones": three sentences of one template and subject, only seen words, each a
+ * different picture (different verbs first, never two confusable verbs), in a shuffled story order;
+ * the sentence tiles never start in order. The seed is the first seen sentence (random order) that
+ * has such a story, so a subject without one is skipped. None at all → NoStoryError (gamesFor
+ * offers stones only when a story exists).
  */
 function stones(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task {
-  const scene = (s: Sentence) => `${wordAt(s, 'VERB')}|${wordAt(s, 'PLACE') ?? ''}`;
-  const pattern = content.levels.flatMap((l) => l.patterns).find((p) => p.id === slot.itemId);
-  const scenesBySubject = new Map<string, Set<string>>();
-  for (const s of pattern ? sentencesFor(pattern, content, pattern.level) : []) {
-    const k = `${s.templateIndex}|${wordAt(s, 'SUBJ')}`;
-    if (!scenesBySubject.has(k)) scenesBySubject.set(k, new Set());
-    scenesBySubject.get(k)!.add(scene(s));
+  const { all } = pickSentence(slot, content, seen, rnd);
+  const seenOnes = shuffle(
+    all.filter((s) => s.wordIds.every((id) => seen.has(id))),
+    rnd,
+  );
+  let picked: Sentence[] | null = null;
+  for (const seed of seenOnes) {
+    picked = storyFrom(seed, seenOnes);
+    if (picked) break;
   }
-  const storyable = (s: Sentence) => (scenesBySubject.get(`${s.templateIndex}|${wordAt(s, 'SUBJ')}`)?.size ?? 0) >= 3;
-  const { all, sentence } = pickSentence(slot, content, seen, rnd, storyable);
-  const subjId = wordAt(sentence, 'SUBJ')!;
-  const mates = all.filter((s) => s.templateIndex === sentence.templateIndex && wordAt(s, 'SUBJ') === subjId);
-  const allSeen = (s: Sentence) => s.wordIds.every((id) => seen.has(id));
-  const ordered = shuffle(mates, rnd);
-  const candidates = [...ordered.filter(allSeen), ...ordered.filter((x) => !allSeen(x))];
-  const picked: Sentence[] = [sentence];
-  const passes: ((s: Sentence) => boolean)[] = [
-    (s) => !picked.some((p) => wordAt(p, 'VERB') === wordAt(s, 'VERB')),
-    (s) => !picked.some((p) => scene(p) === scene(s)),
-  ];
-  for (const fresh of passes)
-    for (const s of candidates) {
-      if (picked.length === 3) break;
-      if (fresh(s)) picked.push(s);
-    }
+  if (!picked) throw new NoStoryError(slot.itemId);
+  const subjId = wordAt(picked[0], 'SUBJ')!;
   const story = shuffle(picked, rnd);
   const pictures = story.map((s): Cue => {
     const verb = findWord(content, wordAt(s, 'VERB')!);

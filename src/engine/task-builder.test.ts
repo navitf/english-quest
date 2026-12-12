@@ -6,6 +6,8 @@ import type { Slot } from './scheduler';
 import { introFor } from '../screens/Introduce';
 import { buildTask, wordGloss } from './task-builder';
 import { heDef, sentencesFor } from './sentences';
+import { NoStoryError } from './stories';
+import { CONFUSABLE, samePicture } from './word-rules';
 
 const c = content as unknown as Content;
 const ids = c.levels.flatMap((l) => l.words).map((w) => w.id);
@@ -698,6 +700,20 @@ describe('buildTask', () => {
         const p9 = potion('p9-yesterday-place', 1, 2);
         expect(p9.parts.map((p) => ('label' in p ? p.label : '#')).slice(0, 2)).toEqual(['Yesterday', 'the']);
       });
+      it('p4 plural shelf: the right bottle shows the sentence\'s count (3 for "likes cats"); singular-only nouns stay single', () => {
+        for (let sd = 0; sd < 20; sd++) {
+          const t = potion('p4-he-she-likes', 1, sd);
+          const sh = t.shelves.find((x) => x.slot === 'NOUN')!;
+          const right = sh.bottles.find((b) => b.correct)!;
+          expect(right.cue.count).toBe(t.sentence.cue.count);
+          for (const b of sh.bottles) {
+            const w = byId.get(b.wordId)!;
+            const single = w.countable === false || w.likesSingular === true;
+            expect(b.cue.count, w.id).toBe(single ? undefined : 3);
+          }
+          for (const b of t.shelves.find((x) => x.slot === 'SUBJ')!.bottles) expect(b.cue.count).toBeUndefined();
+        }
+      });
       it('text shown in mode 0 only', () => {
         expect(potion('p6-is-ing', 0, 1).showText).toBe(true);
         expect(potion('p6-is-ing', 1, 1).showText).toBe(false);
@@ -736,6 +752,31 @@ describe('buildTask', () => {
       it('never a white (untintable) subject in p9a', () => {
         for (let sd = 0; sd < 30; sd++) for (const x of detective('p9-adj-subj-ing-place', 1, sd).suspects) expect(x.cue.tint).not.toBe('#f8f8f8');
       });
+      it('no wrong tile differs from the right one only by a confusable verb (laugh / smile, talk / sing)', () => {
+        const verbOf = (img: string) => words.find((w) => w.pos === 'verb' && w.image === img)!.id;
+        let sawConfusable = false;
+        for (let sd = 0; sd < 60; sd++) {
+          for (const id of ['p6-is-ing', 'p7-yesterday', 'p9-yesterday-place']) {
+            const t = detective(id, 1, sd);
+            const right = t.suspects.find((x) => x.correct)!.cue;
+            const rv = verbOf(right.badges![0]);
+            if (['laugh', 'smile', 'talk', 'sing'].includes(rv)) sawConfusable = true;
+            const canon = (cue: typeof right) => {
+              const v = verbOf(cue.badges![0]);
+              const group = CONFUSABLE.find((g) => g.includes(v));
+              return `${cue.image}|${cue.tint ?? ''}|${group ? group[0] : v}|${cue.badges![1] ?? ''}`;
+            };
+            const keys = t.suspects.map((x) => canon(x.cue));
+            expect(new Set(keys).size, keys.join(' ')).toBe(6);
+          }
+        }
+        expect(sawConfusable).toBe(true);
+        expect(samePicture('laugh', 'smile')).toBe(true);
+        expect(samePicture('smile', 'laugh')).toBe(true);
+        expect(samePicture('talk', 'sing')).toBe(true);
+        expect(samePicture('walk', 'walk')).toBe(true);
+        expect(samePicture('laugh', 'talk')).toBe(false);
+      });
       it('text shown in mode 0 only', () => {
         expect(detective('p6-is-ing', 0, 1).showText).toBe(true);
         expect(detective('p6-is-ing', 2, 1).showText).toBe(false);
@@ -771,6 +812,30 @@ describe('buildTask', () => {
             expect(t.he).toBe(`מה ${w.gender === 'f' ? 'עשתה' : 'עשה'} ${heDef(w.he)} אתמול?`);
           }
         }
+      });
+      it('never two confusable verbs (laugh + smile, talk + sing) in one story', () => {
+        for (let sd = 0; sd < 60; sd++) {
+          for (const id of ['p7-yesterday', 'p9-yesterday-place']) {
+            const vs = stones(id, sd).story.map((s) => s.wordIds[s.slots.indexOf('VERB')]);
+            for (const a of vs) for (const b of vs) if (a !== b) expect(samePicture(a, b), vs.join(',')).toBe(false);
+          }
+        }
+        // only laugh / smile / walk seen for mom: laugh and smile cannot both be in the story
+        const few = new Set(['mom', 'laugh', 'smile', 'walk', 'talk']);
+        for (let sd = 0; sd < 20; sd++) {
+          const vs = stones('p7-yesterday', sd, few).story.map((s) => s.wordIds[1]);
+          expect(vs.includes('laugh') && vs.includes('smile'), vs.join(',')).toBe(false);
+        }
+      });
+      it('never uses unseen words: another subject is chosen; with no story at all it throws NoStoryError', () => {
+        const few = new Set(['dog', 'walk', 'wave', 'mom', 'talk', 'cook', 'paint']);
+        for (let sd = 0; sd < 20; sd++) {
+          const t = stones('p7-yesterday', sd, few);
+          for (const s of t.story) for (const wid of s.wordIds) expect(few.has(wid), wid).toBe(true);
+          expect(t.story[0].wordIds[0]).toBe('mom');
+        }
+        expect(() => stones('p7-yesterday', 1, new Set(['dog', 'walk', 'wave']))).toThrow(NoStoryError);
+        expect(() => stones('p7-yesterday', 1, new Set(['mom', 'laugh', 'smile', 'walk']))).toThrow(NoStoryError);
       });
       it('the story uses seen words when possible', () => {
         const few = new Set(['mom', 'walk', 'talk', 'cook', 'paint', 'dog']);

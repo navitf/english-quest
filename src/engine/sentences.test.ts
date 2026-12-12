@@ -210,7 +210,7 @@ describe('sentencesFor', () => {
       ['p9-adj-subj-ing-place', 'The white cow is eating on the farm.', 'הפרה הלבנה אוכלת בחווה'],
       ['p9-yesterday-place', 'Yesterday the cat walked in the park.', 'אתמול החתול הלך בפארק'],
       ['p9-yesterday-place', 'Yesterday the cat walked on the beach.', 'אתמול החתול הלך בחוף'],
-      ['p9-adj-subj-ing-place', 'The red bird is sleeping in the car.', 'הציפור האדומה ישנה במכונית'],
+      ['p9-adj-subj-ing-place', 'The red bird is sleeping in the forest.', 'הציפור האדומה ישנה ביער'],
     ];
     for (const [id, text, he] of cases) {
       it(`${text} / ${he}`, () => {
@@ -263,8 +263,8 @@ describe('sentencesFor', () => {
   it('excludeIds keep out absurd combinations', () => {
     for (const id of ['p9-adj-subj-ing-place', 'p9-yesterday-place'])
       for (const s of all(id)) for (const bad of ['swim', 'wash', 'fish']) expect(s.wordIds, s.text).not.toContain(bad);
-    for (const s of all('p9-yesterday-place')) expect(s.wordIds, s.text).not.toContain('car');
-    expect(all('p9-adj-subj-ing-place').some((s) => s.wordIds.includes('car'))).toBe(true);
+    // no "walking in the car" / "walked in the car"
+    for (const id of ['p9-adj-subj-ing-place', 'p9-yesterday-place']) for (const s of all(id)) expect(s.wordIds, s.text).not.toContain('car');
     expect(find('p8-on-day-i', 'On Sunday I wash.')).toBeUndefined();
     expect(all('p8-on-day-i').some((s) => s.wordIds.includes('wash'))).toBe(false);
     expect(find('p9-yesterday-place', 'Yesterday the dog waved in the park.')!.he).toBe('אתמול הכלב נופף לשלום בפארק');

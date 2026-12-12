@@ -21,7 +21,7 @@ export function pluralEn(w: Word): string {
 
 const isUncountable = (w: Word) => w.countable === false;
 /** `{NOUN+s}` renders singular (en and he) for uncountables and for likesSingular nouns (pizza, cake). */
-const staysSingular = (w: Word) => isUncountable(w) || w.likesSingular === true;
+export const staysSingular = (w: Word) => isUncountable(w) || w.likesSingular === true;
 
 /** The subject slot: `SUBJ` if the template has one, else `NOUN`. */
 const subjectSlot = (names: string[]): string | undefined =>

@@ -482,6 +482,20 @@ describe('gamesFor (new games)', () => {
   const allPatterns = content.levels.flatMap((l) => l.patterns).map((p) => p.id);
   const allWords = content.levels.flatMap((l) => l.words);
 
+  it('parrot needs >= 2 seen words in the item\'s level or its mixWith levels (the item counts)', () => {
+    expect(gamesFor(word('cat'), content, true, new Set(['dog']))).toContain('parrot');
+    expect(gamesFor(word('cat'), content, true, new Set(['red']))).toContain('parrot'); // level 2 mixes with 1
+    expect(gamesFor(word('cat'), content, true, new Set(['cat']))).not.toContain('parrot');
+    expect(gamesFor(word('cat'), content, true, new Set(['apple', 'mom']))).not.toContain('parrot');
+  });
+
+  it('stones only when some subject has a 3-sentence story of seen words (no confusable verbs)', () => {
+    expect(gamesFor(pattern('p7-yesterday'), content, true, new Set(['mom', 'walk', 'talk', 'cook']))).toContain('stones');
+    expect(gamesFor(pattern('p7-yesterday'), content, true, new Set(['dog', 'walk', 'wave', 'mom', 'walk']))).not.toContain('stones');
+    expect(gamesFor(pattern('p7-yesterday'), content, true, new Set(['mom', 'laugh', 'smile', 'walk']))).not.toContain('stones');
+    expect(gamesFor(pattern('p9-yesterday-place'), content, true, new Set(['dog', 'walk', 'park', 'beach', 'farm']))).toContain('stones');
+  });
+
   it('parrot: every word item, only with audio; never patterns or spelling', () => {
     for (const w of allWords) {
       expect(gamesFor(word(w.id), content, true, all), w.id).toContain('parrot');

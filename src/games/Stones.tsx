@@ -1,4 +1,4 @@
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { companionSrc } from '../screens/Welcome';
 import { HintButton } from '../ui/HintButton';
 import { ImageCue } from '../ui/ImageCue';
@@ -11,8 +11,10 @@ import { useSpeakOnMount, useTimeouts } from './use-choice';
 export type StonesTask = Extract<Task, { game: 'stones' }>;
 export type StonesProps = Omit<GameProps, 'task'> & { task: StonesTask };
 
-/** How long the wrong stones shake (and the splash shows) before the right order appears. */
-const SHAKE_MS = 700;
+/** After the third tile's reading ends, the wrong stones keep shaking this long before the right order appears. */
+const REVEAL_AFTER_MS = 300;
+/** A reading that never reports its end (no audio) counts as ended after this long. */
+const READ_MAX_MS = 4000;
 const PIC = 110;
 
 type Phase = 'build' | 'correct' | 'wrong' | 'reveal';
@@ -25,6 +27,13 @@ export function Stones({ task, onResult, speak, onLookup, companionKind }: Stone
   const [slots, setSlots] = useState<Slots>(() => answer.map(() => null));
   const [phase, setPhase] = useState<Phase>('build');
   const done = useRef(false);
+  const mounted = useRef(true);
+  useEffect(
+    () => () => {
+      mounted.current = false;
+    },
+    [],
+  );
   const placed = new Set(slots.filter((s): s is number => s !== null));
 
   const finish = (r: 'correct' | 'wrong') => {
@@ -33,17 +42,22 @@ export function Stones({ task, onResult, speak, onLookup, companionKind }: Stone
     onResult(r);
   };
 
-  const check = (next: Slots) => {
+  /** `reading` = the third tile's reading: the reveal waits for it so the two never overlap. */
+  const check = (next: Slots, reading: Promise<unknown>) => {
     if (isCorrect(next, answer, task.tiles)) {
       setPhase('correct');
       speak('Great!');
       later(() => finish('correct'), RESULT_DELAY_MS);
     } else {
       setPhase('wrong');
-      later(() => {
-        setPhase('reveal');
-        speak(answer.join(' '));
-      }, SHAKE_MS);
+      const capped = Promise.race([reading, new Promise((r) => setTimeout(r, READ_MAX_MS))]);
+      void capped.then(() => {
+        if (!mounted.current) return;
+        later(() => {
+          setPhase('reveal');
+          speak(answer.join(' '));
+        }, REVEAL_AFTER_MS);
+      });
     }
   };
 
@@ -52,8 +66,8 @@ export function Stones({ task, onResult, speak, onLookup, companionKind }: Stone
     const next = placeTile(slots, tile);
     if (next === slots) return;
     setSlots(next);
-    speak(task.tiles[tile]);
-    if (isFull(next)) check(next);
+    const reading = Promise.resolve(speak(task.tiles[tile]));
+    if (isFull(next)) check(next, reading);
   };
   const unplace = (i: number) => {
     if (phase === 'build') setSlots(unplaceTile(slots, i));

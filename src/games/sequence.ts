@@ -27,3 +27,25 @@ export function tap(s: SequenceState, id: string): SequenceState {
   if (id === nextExpected(s)) return { ...s, done: s.done + 1 };
   return { ...s, misses: s.misses + 1 };
 }
+
+/**
+ * Says `words` one by one, waiting for each reading (`speak` may return a promise) and then `gapMs`.
+ * Checks `alive()` after every await and stops as soon as it is false. Resolves true when every word
+ * was said.
+ */
+export async function recite(
+  words: string[],
+  speak: (w: string) => void | Promise<void>,
+  wait: (ms: number) => Promise<void>,
+  alive: () => boolean,
+  gapMs: number,
+): Promise<boolean> {
+  for (const w of words) {
+    if (!alive()) return false;
+    await speak(w);
+    if (!alive()) return false;
+    await wait(gapMs);
+    if (!alive()) return false;
+  }
+  return true;
+}

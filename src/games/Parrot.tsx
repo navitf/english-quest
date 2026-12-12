@@ -3,7 +3,7 @@ import { HintButton } from '../ui/HintButton';
 import { ImageCue } from '../ui/ImageCue';
 import { defaultSrc } from '../ui/image-src';
 import { RESULT_DELAY_MS } from './feedback';
-import { isComplete, newSequence, position, tap as tapSeq, type SequenceState } from './sequence';
+import { isComplete, newSequence, position, recite as reciteWords, tap as tapSeq, type SequenceState } from './sequence';
 import type { GameProps, Task } from './types';
 import { useTimeouts } from './use-choice';
 
@@ -31,14 +31,25 @@ export function Parrot({ task, onResult, speak, onLookup }: ParrotProps) {
   say.current = speak;
   const words = task.sequence.map((x) => x.en);
 
-  const wait = (ms: number) => new Promise<void>((r) => later(r, ms));
-  /** The whole sequence, word by word with gaps; resolves never once unmounted (timers cleared). */
+  const mounted = useRef(true);
+  const talkingNow = useRef(true);
+  useEffect(
+    () => () => {
+      mounted.current = false;
+    },
+    [],
+  );
+
+  const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+  /** One word's reading, but never longer than WORD_MAX_MS (a provider that never reports its end). */
+  const sayOne = (w: string) => Promise.race([Promise.resolve(say.current(w)), sleep(WORD_MAX_MS)]);
+  /** The whole sequence with gaps; stops (and leaves the state alone) once the game is unmounted. */
   const recite = async () => {
+    talkingNow.current = true;
     setTalking(true);
-    for (const w of words) {
-      await Promise.race([Promise.resolve(say.current(w)), wait(WORD_MAX_MS)]);
-      await wait(PARROT_GAP_MS);
-    }
+    const finished = await reciteWords(words, sayOne, sleep, () => mounted.current, PARROT_GAP_MS);
+    if (!finished) return;
+    talkingNow.current = false;
     setTalking(false);
     setPhase((p) => (p === 'listen' ? 'tap' : p));
   };
@@ -99,7 +110,14 @@ export function Parrot({ task, onResult, speak, onLookup }: ParrotProps) {
         <span class={`parrot-bird${talking ? ' talking' : ''}${phase === 'correct' ? ' sparkle' : ''}`} aria-hidden="true">
           🦜
         </span>
-        <HintButton speak={() => speak(words.join(', '))} he={task.he} onLookup={onLookup ?? (() => {})} />
+        {/* No replay while the parrot is still talking. */}
+        <HintButton
+          speak={() => {
+            if (!talkingNow.current) speak(words.join(', '));
+          }}
+          he={task.he}
+          onLookup={onLookup ?? (() => {})}
+        />
       </div>
       <div class={`parrot-pictures${phase === 'listen' ? ' waiting' : ''}`}>
         {task.pictures.map((p) => {

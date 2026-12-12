@@ -2,6 +2,8 @@ import type { Content, GameId, Template } from '../content/schema';
 import { newItem } from './srs';
 import { shuffle } from './rng';
 import { feedable } from './word-rules';
+import { sentencesFor, type Sentence } from './sentences';
+import { hasStory } from './stories';
 import { spellingId, type ItemKind, type ItemState, type Mode } from './types';
 import { SOLID } from './unlock';
 
@@ -101,18 +103,43 @@ const detectiveFits = (patternId: string, content: Content) =>
 /** Stepping stones: past-tense stories ("Yesterday the dog walked"). */
 const pastTense = (patternId: string, content: Content) => everyTemplate(patternId, content, (t) => t.en.includes('{VERB+ed}'));
 
+const sentenceCache = new WeakMap<Content, Map<string, Sentence[]>>();
+/** A pattern's sentences (cached per content object: gamesFor runs for every item of every round). */
+function patternSentences(patternId: string, content: Content): Sentence[] {
+  let m = sentenceCache.get(content);
+  if (!m) sentenceCache.set(content, (m = new Map()));
+  let xs = m.get(patternId);
+  if (!xs) {
+    const p = content.levels.flatMap((l) => l.patterns).find((x) => x.id === patternId);
+    xs = p ? sentencesFor(p, content, p.level) : [];
+    m.set(patternId, xs);
+  }
+  return xs;
+}
+
+/** Stones never uses an unseen word: some subject needs a 3-sentence story of seen words only. */
+const seenStory = (patternId: string, content: Content, seen: ReadonlySet<string>) =>
+  hasStory(patternSentences(patternId, content).filter((s) => s.wordIds.every((id) => seen.has(id))));
+
+/** The parrot says at least two words: the item and another seen word of its level or mixWith levels. */
+const PARROT_MIN_SEEN = 2;
+
 /** Memory needs 3 pairs from the word's level: the word itself (seen by its task) and 2 other seen words. */
 const MEMORY_MIN_SEEN = 3;
 
 /**
  * The games item `e` may play: its kind's games allowed by its level, minus audio-only ones without
  * audio, with per-game rules (feed: feedable nouns; memory: enough seen words in the level; planner:
- * days; potion: multi-slot patterns; detective: SUBJ + VERB patterns; stones: past-tense patterns).
+ * days; potion: multi-slot patterns; detective: SUBJ + VERB patterns; stones: past-tense patterns with a
+ * story of seen words; parrot: another seen word nearby).
  */
 export function gamesFor(e: Entry, content: Content, audioAvailable: boolean, seen: ReadonlySet<string>): GameId[] {
   const level = content.levels.find((l) => l.level === e.level);
   const allowed = level?.games ?? [];
   const seenInLevel = () => 1 + (level?.words.filter((w) => w.id !== e.id && seen.has(w.id)).length ?? 0);
+  const near = new Set([e.level, ...(level?.mixWith ?? [])]);
+  const seenNear = () =>
+    1 + content.levels.filter((l) => near.has(l.level)).flatMap((l) => l.words).filter((w) => w.id !== e.id && seen.has(w.id)).length;
   const word = e.kind === 'word' ? content.levels.flatMap((l) => l.words).find((w) => w.id === e.id) : undefined;
   const fits = (g: GameId) => {
     if (!audioAvailable && AUDIO_ONLY.includes(g)) return false;
@@ -122,7 +149,8 @@ export function gamesFor(e: Entry, content: Content, audioAvailable: boolean, se
     if (g === 'planner') return word?.tags?.includes('day') === true;
     if (g === 'potion') return multiSlot(e.id, content);
     if (g === 'detective') return detectiveFits(e.id, content);
-    if (g === 'stones') return pastTense(e.id, content);
+    if (g === 'stones') return pastTense(e.id, content) && seenStory(e.id, content, seen);
+    if (g === 'parrot') return seenNear() >= PARROT_MIN_SEEN;
     return true;
   };
   const wanted = e.kind === 'pattern' ? PATTERN_GAMES : e.kind === 'spelling' ? SPELLING_GAMES : WORD_GAMES;
