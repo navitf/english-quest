@@ -1,5 +1,5 @@
 {
-  "version": 3664416929,
+  "version": 1896682340,
   "levels": [
     {
       "level": 1,
@@ -9,6 +9,7 @@
         "word-match",
         "hear-and-tap",
         "build-sentence",
+        "sentence-pick",
         "balloon-hangman",
         "unscramble"
       ],
@@ -178,6 +179,7 @@
         "word-match",
         "hear-and-tap",
         "build-sentence",
+        "sentence-pick",
         "balloon-hangman",
         "unscramble"
       ],
@@ -309,6 +311,7 @@
         "word-match",
         "hear-and-tap",
         "build-sentence",
+        "sentence-pick",
         "balloon-hangman",
         "unscramble"
       ],
@@ -463,6 +466,7 @@
         "word-match",
         "hear-and-tap",
         "build-sentence",
+        "sentence-pick",
         "balloon-hangman",
         "unscramble"
       ],
@@ -646,6 +650,7 @@
         "word-match",
         "hear-and-tap",
         "build-sentence",
+        "sentence-pick",
         "balloon-hangman",
         "unscramble"
       ],
@@ -811,6 +816,7 @@
         "word-match",
         "hear-and-tap",
         "build-sentence",
+        "sentence-pick",
         "balloon-hangman",
         "unscramble"
       ],
@@ -1011,6 +1017,7 @@
         "word-match",
         "hear-and-tap",
         "build-sentence",
+        "sentence-pick",
         "balloon-hangman",
         "unscramble"
       ],
@@ -1154,6 +1161,7 @@
         "word-match",
         "hear-and-tap",
         "build-sentence",
+        "sentence-pick",
         "balloon-hangman",
         "unscramble"
       ],
@@ -1317,6 +1325,7 @@
         "word-match",
         "hear-and-tap",
         "build-sentence",
+        "sentence-pick",
         "balloon-hangman",
         "unscramble"
       ],

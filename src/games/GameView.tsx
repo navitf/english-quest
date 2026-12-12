@@ -2,6 +2,7 @@ import { BalloonHangman } from './BalloonHangman';
 import { BuildSentence } from './BuildSentence';
 import { HearAndTap } from './HearAndTap';
 import { PictureMatch } from './PictureMatch';
+import { SentencePick } from './SentencePick';
 import type { GameProps } from './types';
 import { Unscramble } from './Unscramble';
 import { WordMatch } from './WordMatch';
@@ -17,6 +18,8 @@ export function GameView({ task, ...props }: GameProps) {
       return <HearAndTap {...props} task={task} />;
     case 'build-sentence':
       return <BuildSentence {...props} task={task} />;
+    case 'sentence-pick':
+      return <SentencePick {...props} task={task} />;
     case 'balloon-hangman':
       return <BalloonHangman {...props} task={task} />;
     case 'unscramble':

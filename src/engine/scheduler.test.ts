@@ -223,10 +223,22 @@ describe('composeRound', () => {
   it('assigns games by kind', () => {
     const slots = composeRound(mixed, content, now, seeded(5), true);
     for (const s of slots) {
-      if (s.kind === 'pattern') expect(s.game).toBe('build-sentence');
+      if (s.kind === 'pattern') expect(['build-sentence', 'sentence-pick']).toContain(s.game);
+      if (s.kind === 'pattern' && s.introduce) expect(s.game).toBe('build-sentence');
       if (s.kind === 'spelling' && !s.introduce) expect(['balloon-hangman', 'unscramble']).toContain(s.game);
       if (s.kind === 'word') expect(['picture-match', 'word-match', 'hear-and-tap']).toContain(s.game);
     }
+  });
+
+  it('pattern items get build-sentence and sentence-pick with audio, only build-sentence without', () => {
+    const games = (audio: boolean) => {
+      const out = new Set<string>();
+      for (let seed = 0; seed < 60; seed++)
+        for (const s of composeRound(mixed, content, now, seeded(seed), audio)) if (s.kind === 'pattern' && !s.introduce) out.add(s.game);
+      return out;
+    };
+    expect([...games(true)].sort()).toEqual(['build-sentence', 'sentence-pick']);
+    expect([...games(false)]).toEqual(['build-sentence']);
   });
 
   it('drops the solid fun slot first when every cap is full (4 + 3 + 2 new x2 + 1 > 10)', () => {

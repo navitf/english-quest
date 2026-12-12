@@ -5,6 +5,7 @@ import { seeded } from './rng';
 import type { Slot } from './scheduler';
 import { introFor } from '../screens/Introduce';
 import { buildTask, wordGloss } from './task-builder';
+import { sentencesFor } from './sentences';
 
 const c = content as unknown as Content;
 const ids = c.levels.flatMap((l) => l.words).map((w) => w.id);
@@ -307,5 +308,59 @@ describe('buildTask', () => {
         if (id.startsWith('p9')) expect(t.tiles.length).toBeGreaterThanOrEqual(7);
       }
     }
+  });
+
+  describe('sentence-pick', () => {
+    const patterns = c.levels.flatMap((l) => l.patterns);
+    it('3 distinct choices, exactly one is the sentence, distractors change one slot of the same template', () => {
+      for (const p of patterns) {
+        const sentences = sentencesFor(p, c, p.level);
+        const byText = new Map(sentences.map((x) => [x.text, x]));
+        for (let s = 0; s < 8; s++) {
+          const t = buildTask(slot({ itemId: p.id, kind: 'pattern', game: 'sentence-pick', mode: (s % 3) as 0 | 1 | 2 }), c, seen, seeded(s), true);
+          if (t.game !== 'sentence-pick') throw new Error();
+          expect(t.choices, p.id).toHaveLength(3);
+          expect(new Set(t.choices).size, p.id).toBe(3);
+          expect(t.choices.filter((x) => x === t.sentence.text), p.id).toHaveLength(1);
+          expect(t.choices[t.answer]).toBe(t.sentence.text);
+          expect(t.speak).toBe(t.sentence.text);
+          expect(t.he).toBe(t.sentence.he);
+          for (const [i, text] of t.choices.entries()) {
+            if (i === t.answer) continue;
+            const d = byText.get(text)!;
+            expect(d, `${p.id}: ${text}`).toBeDefined();
+            expect(d.templateIndex, text).toBe(t.sentence.templateIndex);
+            const diff = d.wordIds.filter((w, k) => w !== t.sentence.wordIds[k]);
+            expect(diff, `${t.sentence.text} vs ${text}`).toHaveLength(1);
+          }
+        }
+      }
+    });
+    it('distractors change the newest-level slot: the day in p8, the place in p9', () => {
+      const words = c.levels.flatMap((l) => l.words);
+      const lvl = (id: string) => words.find((w) => w.id === id)!.level;
+      for (const id of ['p8-on-day-i', 'p9-adj-subj-ing-place', 'p9-yesterday-place']) {
+        const p = patterns.find((x) => x.id === id)!;
+        const byText = new Map(sentencesFor(p, c, p.level).map((x) => [x.text, x]));
+        for (let s = 0; s < 10; s++) {
+          const t = buildTask(slot({ itemId: id, kind: 'pattern', game: 'sentence-pick' }), c, seen, seeded(s), true);
+          if (t.game !== 'sentence-pick') throw new Error();
+          for (const text of t.choices.filter((x) => x !== t.sentence.text)) {
+            const d = byText.get(text)!;
+            const k = d.wordIds.findIndex((w, j) => w !== t.sentence.wordIds[j]);
+            expect(lvl(d.wordIds[k]), text).toBe(p.level);
+          }
+        }
+      }
+    });
+    it('answer position varies with the seed', () => {
+      const at = new Set<number>();
+      for (let s = 0; s < 30; s++) {
+        const t = buildTask(slot({ itemId: 'p1-it-is-a', kind: 'pattern', game: 'sentence-pick' }), c, seen, seeded(s), true);
+        if (t.game !== 'sentence-pick') throw new Error();
+        at.add(t.answer);
+      }
+      expect(at.size).toBe(3);
+    });
   });
 });

@@ -46,6 +46,7 @@ export type GameId =
   | 'word-match'
   | 'hear-and-tap'
   | 'build-sentence'
+  | 'sentence-pick'
   | 'balloon-hangman'
   | 'unscramble';
 export interface Level {

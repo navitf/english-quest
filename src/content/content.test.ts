@@ -25,6 +25,13 @@ describe('content', () => {
     }
   });
 
+  it('every level lists sentence-pick (and build-sentence)', () => {
+    for (const l of c.levels) {
+      expect(l.games, `L${l.level}`).toContain('sentence-pick');
+      expect(l.games, `L${l.level}`).toContain('build-sentence');
+    }
+  });
+
   it('ids are unique across levels', () => {
     const ids = words.map((w) => w.id);
     expect(new Set(ids).size).toBe(ids.length);

@@ -36,6 +36,8 @@ const WEAK_LIMIT = 3;
 const SPELLING_READY = 0.6;
 const WORD_GAMES: GameId[] = ['picture-match', 'word-match', 'hear-and-tap'];
 const SPELLING_GAMES: GameId[] = [HANGMAN, 'unscramble'];
+/** build-sentence first: a new pattern's introduce slot uses it. sentence-pick needs audio (the sentence is only heard). */
+const PATTERN_GAMES: GameId[] = ['build-sentence', 'sentence-pick'];
 
 interface Entry {
   id: string;
@@ -77,7 +79,7 @@ function gamesFor(e: Entry, content: Content, audioAvailable: boolean): GameId[]
   const allowed = content.levels.find((l) => l.level === e.level)?.games ?? [];
   const wanted: GameId[] =
     e.kind === 'pattern'
-      ? ['build-sentence']
+      ? PATTERN_GAMES.filter((g) => audioAvailable || g !== 'sentence-pick')
       : e.kind === 'spelling'
         ? SPELLING_GAMES
         : WORD_GAMES.filter((g) => audioAvailable || g !== 'hear-and-tap');

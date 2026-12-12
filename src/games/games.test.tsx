@@ -9,6 +9,7 @@ import { BalloonHangman, type BalloonHangmanTask } from './BalloonHangman';
 import { BuildSentence, type BuildSentenceTask } from './BuildSentence';
 import { HearAndTap, type HearAndTapTask } from './HearAndTap';
 import { PictureMatch, type PictureMatchTask } from './PictureMatch';
+import { SentencePick, type SentencePickTask } from './SentencePick';
 import { Unscramble, type UnscrambleTask } from './Unscramble';
 import { WordMatch, type WordMatchTask } from './WordMatch';
 import type { Task } from './types';
@@ -140,3 +141,24 @@ describe('Unscramble', () => {
     }
   });
 });
+
+describe('SentencePick', () => {
+  it('renders 3 sentence buttons, the picture and a hint; the sentence is not shown outside the buttons', () => {
+    for (const itemId of ['p1-it-is-a', 'p8-on-day-i', 'p9-adj-subj-ing-place']) {
+      for (const mode of [0, 1] as const) {
+        const t = task({ game: 'sentence-pick', kind: 'pattern', itemId, mode }) as SentencePickTask;
+        const html = render(<SentencePick {...base} task={t} />);
+        const buttons = [...html.matchAll(/<button[^>]*class="choice choice-sentence[^"]*"[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]);
+        expect(buttons).toEqual(t.choices);
+        const outside = html.replace(/<button[^>]*class="choice choice-sentence[\s\S]*?<\/button>/g, '');
+        expect(outside).not.toContain(t.sentence.text);
+        expect(outside).not.toContain(t.sentence.en.join(' '));
+        expect(html).toContain('aria-label="hint"');
+        expect(html).not.toContain(t.he);
+        expect(html).not.toMatch(/game over/i);
+        for (const a of alts(html)) expect(a).toBe('');
+      }
+    }
+  });
+});
+

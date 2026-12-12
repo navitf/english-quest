@@ -2,7 +2,7 @@ import type { Content, Word } from '../content/schema';
 import type { Task } from '../games/types';
 import { shuffle } from './rng';
 import type { Slot } from './scheduler';
-import { sentencesFor } from './sentences';
+import { sentencesFor, type Sentence } from './sentences';
 import type { Cue } from './types';
 
 type Rnd = () => number;
@@ -183,14 +183,19 @@ function hearAndTap(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): 
   return word.pos === 'adj' ? hearAndTapAdjective(slot, word, content, rnd) : hearAndTapNoun(slot, word, content, seen, rnd);
 }
 
-function buildSentence(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task {
+/** A pattern's sentences and one picked at random, preferring sentences whose words are all seen. */
+function pickSentence(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): { all: Sentence[]; sentence: Sentence } {
   const pattern = content.levels.flatMap((l) => l.patterns).find((p) => p.id === slot.itemId);
   if (!pattern) throw new Error(`Unknown pattern id: ${slot.itemId}`);
   const all = sentencesFor(pattern, content, pattern.level);
   if (all.length === 0) throw new Error(`No sentences for pattern: ${slot.itemId}`);
   const seenOnes = all.filter((s) => s.wordIds.every((id) => seen.has(id)));
   const pool = seenOnes.length > 0 ? seenOnes : all;
-  const sentence = pool[Math.floor(rnd() * pool.length)];
+  return { all, sentence: pool[Math.floor(rnd() * pool.length)] };
+}
+
+function buildSentence(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task {
+  const { sentence } = pickSentence(slot, content, seen, rnd);
   const inOrder = (t: string[]) => t.every((x, i) => x === sentence.en[i]);
   let tiles = shuffle(sentence.en, rnd);
   if (sentence.en.length > 1) {
@@ -199,6 +204,47 @@ function buildSentence(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd
     if (inOrder(tiles) && new Set(sentence.en).size > 1) tiles = [...sentence.en.slice(1), sentence.en[0]];
   }
   return { game: 'build-sentence', itemId: slot.itemId, sentence, tiles, speak: sentence.text, he: sentence.he };
+}
+
+/**
+ * "Listen and pick": the spoken sentence among two distractors from the same template, each
+ * changing exactly one slot — the newest-level word (the topic's own), else the subject (first
+ * in wordIds). Distractors with all-seen words come first; others fill in when needed.
+ */
+function sentencePick(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task {
+  const { all, sentence } = pickSentence(slot, content, seen, rnd);
+  const level = content.levels.find((l) => l.patterns.some((p) => p.id === slot.itemId))!.level;
+  const levelOf = (id: string) => findWord(content, id).level;
+  const newest = sentence.wordIds.findIndex((id) => levelOf(id) === level);
+  const pref = newest >= 0 ? newest : 0;
+  const diffs = (s: Sentence) => s.wordIds.flatMap((id, k) => (id === sentence.wordIds[k] ? [] : [k]));
+  const same = all.filter((s) => s.templateIndex === sentence.templateIndex && s.text !== sentence.text);
+  const oneOff = same.filter((s) => diffs(s).length === 1);
+  const seenFirst = (xs: Sentence[]) => {
+    const ys = shuffle(xs, rnd);
+    return [...ys.filter((s) => s.wordIds.every((id) => seen.has(id))), ...ys.filter((s) => !s.wordIds.every((id) => seen.has(id)))];
+  };
+  const tiers = [
+    seenFirst(oneOff.filter((s) => diffs(s)[0] === pref)),
+    seenFirst(oneOff.filter((s) => diffs(s)[0] !== pref)),
+    seenFirst(same.filter((s) => diffs(s).length > 1)),
+  ];
+  const picked: string[] = [];
+  for (const s of tiers.flat()) {
+    if (picked.length === 2) break;
+    if (!picked.includes(s.text)) picked.push(s.text);
+  }
+  const choices = shuffle([sentence.text, ...picked], rnd);
+  return {
+    game: 'sentence-pick',
+    itemId: slot.itemId,
+    sentence,
+    choices,
+    answer: choices.indexOf(sentence.text),
+    speak: sentence.text,
+    he: sentence.he,
+    mode: slot.mode,
+  };
 }
 
 function hangman(slot: Slot, content: Content): Task {
@@ -245,6 +291,8 @@ export function buildTask(
       return hearAndTap(slot, content, seen, rnd);
     case 'build-sentence':
       return buildSentence(slot, content, seen, rnd);
+    case 'sentence-pick':
+      return sentencePick(slot, content, seen, rnd);
     case 'balloon-hangman':
       return hangman(slot, content);
     case 'unscramble':
