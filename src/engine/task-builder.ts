@@ -1,8 +1,8 @@
-import type { Content, Word } from '../content/schema';
+import type { Content, Pattern, Word } from '../content/schema';
 import type { Task } from '../games/types';
 import { shuffle } from './rng';
 import type { Slot } from './scheduler';
-import { heDef, sentencesFor, type Sentence } from './sentences';
+import { fitsSlot, heDef, sentencesFor, type Sentence } from './sentences';
 import type { Cue } from './types';
 import { feedable, tintable } from './word-rules';
 
@@ -188,16 +188,33 @@ function hearAndTap(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): 
   return word.pos === 'adj' ? hearAndTapAdjective(slot, word, content, rnd) : hearAndTapNoun(slot, word, content, seen, rnd);
 }
 
-/** A pattern's sentences and one picked at random, preferring sentences whose words are all seen. */
-function pickSentence(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): { all: Sentence[]; sentence: Sentence } {
+/**
+ * A pattern's sentences and one picked at random, preferring sentences whose words are all seen.
+ * `ok` narrows the pick (not `all`) when any sentence passes it.
+ */
+function pickSentence(
+  slot: Slot,
+  content: Content,
+  seen: Set<string>,
+  rnd: Rnd,
+  ok: (s: Sentence) => boolean = () => true,
+): { pattern: Pattern; all: Sentence[]; sentence: Sentence } {
   const pattern = content.levels.flatMap((l) => l.patterns).find((p) => p.id === slot.itemId);
   if (!pattern) throw new Error(`Unknown pattern id: ${slot.itemId}`);
   const all = sentencesFor(pattern, content, pattern.level);
   if (all.length === 0) throw new Error(`No sentences for pattern: ${slot.itemId}`);
-  const seenOnes = all.filter((s) => s.wordIds.every((id) => seen.has(id)));
-  const pool = seenOnes.length > 0 ? seenOnes : all;
-  return { all, sentence: pool[Math.floor(rnd() * pool.length)] };
+  const okOnes = all.filter(ok);
+  const base = okOnes.length > 0 ? okOnes : all;
+  const seenOnes = base.filter((s) => s.wordIds.every((id) => seen.has(id)));
+  const pool = seenOnes.length > 0 ? seenOnes : base;
+  return { pattern, all, sentence: pool[Math.floor(rnd() * pool.length)] };
 }
+
+/** The word id filling slot `name` in `s` (undefined when the template has no such slot). */
+const wordAt = (s: Sentence, name: string): string | undefined => {
+  const i = s.slots.indexOf(name);
+  return i < 0 ? undefined : s.wordIds[i];
+};
 
 function buildSentence(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task {
   const { sentence } = pickSentence(slot, content, seen, rnd);
@@ -393,6 +410,235 @@ function typeWord(slot: Slot, content: Content): Task {
   return { game: 'type-word', itemId: slot.itemId, word, cue: { image: word.image }, showPicture: slot.mode < 2, he: wordGloss(word) };
 }
 
+/** Spoken sequence length by mode (Simon the parrot), and how many pictures she picks from. */
+const PARROT_LEN = [2, 3, 4] as const;
+const PARROT_PICTURES = 6;
+
+/**
+ * "Simon the parrot": the target and other SEEN words of its level or the levels it mixes with,
+ * spoken in a shuffled order; six pictures (the spoken ones + fillers, seen and nearby first).
+ * With too few seen words the sequence is shorter rather than using an unseen word.
+ */
+function parrot(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task {
+  const word = findWord(content, slot.itemId);
+  const lvl = content.levels.find((l) => l.level === word.level);
+  const near = new Set([word.level, ...(lvl?.mixWith ?? [])]);
+  const rank = (w: Word) => (seen.has(w.id) ? 0 : 3) + (w.level === word.level ? 0 : near.has(w.level) ? 1 : 2);
+  const ordered = shuffle(allWords(content).filter((w) => w.id !== word.id), rnd)
+    .map((w, i) => ({ w, i }))
+    .sort((a, b) => rank(a.w) - rank(b.w) || a.i - b.i)
+    .map((x) => x.w);
+  const picked: Word[] = [word];
+  for (const w of ordered) {
+    if (picked.length === PARROT_PICTURES) break;
+    if (picked.some((p) => p.image === w.image || p.en.toLowerCase() === w.en.toLowerCase())) continue;
+    picked.push(w);
+  }
+  const spoken = picked.slice(1).filter((w) => seen.has(w.id) && near.has(w.level)).slice(0, PARROT_LEN[slot.mode] - 1);
+  const sequence = shuffle([word, ...spoken], rnd);
+  return {
+    game: 'parrot',
+    itemId: slot.itemId,
+    word,
+    sequence: sequence.map((w) => ({ id: w.id, en: w.en })),
+    pictures: shuffle(picked, rnd).map((w) => ({ id: w.id, cue: { image: w.image } })),
+    he: sequence.map(wordGloss).join(', '),
+  };
+}
+
+const POTION_BOTTLES = 3;
+/** A template token that is a slot shelf: `{X}`, `{X+s}`, `{X+ing}`, `{X+ed}` (not `{X.prep}`, shown as a label). */
+const SHELF_TOKEN = /^\{(\w+)(?:\+s|\+ing|\+ed)?\}$/;
+
+/**
+ * "Potion mixing": one shelf per slot in template order, each with the sentence's word and two
+ * distractors that fit the slot (seen first, distinct pictures); literal tokens become labels.
+ */
+function potion(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task {
+  const { pattern, sentence } = pickSentence(slot, content, seen, rnd);
+  const tpl = pattern.templates[sentence.templateIndex];
+  const pool = allWords(content).filter((w) => w.level <= pattern.level);
+  const parts: ({ label: string } | { shelf: number })[] = [];
+  const shelves: { slot: string; bottles: { wordId: string; cue: Cue; correct: boolean }[] }[] = [];
+  tpl.en.forEach((tok, i) => {
+    const m = SHELF_TOKEN.exec(tok);
+    if (!m) {
+      parts.push({ label: sentence.en[i] });
+      return;
+    }
+    const name = m[1];
+    const w = findWord(content, wordAt(sentence, name)!);
+    const bottles: Word[] = [w];
+    for (const x of seenFirst(pool.filter((x) => x.id !== w.id && fitsSlot(x, tpl.slots[name])), seen, rnd)) {
+      if (bottles.length === POTION_BOTTLES) break;
+      if (bottles.some((b) => b.image === x.image || b.en.toLowerCase() === x.en.toLowerCase())) continue;
+      bottles.push(x);
+    }
+    parts.push({ shelf: shelves.length });
+    shelves.push({
+      slot: name,
+      bottles: shuffle(bottles, rnd).map((b) => ({ wordId: b.id, cue: { image: b.image }, correct: b.id === w.id })),
+    });
+  });
+  return {
+    game: 'potion',
+    itemId: slot.itemId,
+    sentence,
+    parts,
+    shelves,
+    speak: sentence.text,
+    he: sentence.he,
+    showText: slot.mode === 0,
+  };
+}
+
+const SUSPECTS = 6;
+
+/**
+ * "Detective": six suspects, each the subject's picture (tinted by ADJ) with a verb badge and a
+ * place badge when the template has PLACE. One matches the sentence; the others differ in at least
+ * one slot (one-slot changes first, seen words first) and no two look the same. Untintable
+ * adjectives (white) are never used: the tint could not be told apart.
+ */
+function detective(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task {
+  const tintOk = (s: Sentence) => {
+    const adj = wordAt(s, 'ADJ');
+    return adj === undefined || !UNTINTABLE.has(findWord(content, adj).image);
+  };
+  const { all, sentence } = pickSentence(slot, content, seen, rnd, tintOk);
+  const img = (id: string | undefined) => (id === undefined ? undefined : findWord(content, id).image);
+  const cueOf = (s: Sentence): Cue => {
+    const adj = img(wordAt(s, 'ADJ'));
+    const place = img(wordAt(s, 'PLACE'));
+    return {
+      image: img(wordAt(s, 'SUBJ'))!,
+      ...(adj ? { tint: tintOf({ image: adj } as Word) } : {}),
+      badges: [img(wordAt(s, 'VERB'))!, ...(place ? [place] : [])],
+    };
+  };
+  const key = (cue: Cue) => `${cue.image}|${cue.tint ?? ''}|${(cue.badges ?? []).join(',')}`;
+  const diffs = (s: Sentence) => s.wordIds.filter((id, k) => id !== sentence.wordIds[k]).length;
+  const allSeen = (s: Sentence) => s.wordIds.every((id) => seen.has(id));
+  const rank = (s: Sentence) => (diffs(s) === 1 ? 0 : 2) + (allSeen(s) ? 0 : 1);
+  const others = shuffle(
+    all.filter((s) => s.templateIndex === sentence.templateIndex && tintOk(s)),
+    rnd,
+  )
+    .map((s, i) => ({ s, i }))
+    .sort((a, b) => rank(a.s) - rank(b.s) || a.i - b.i)
+    .map((x) => x.s);
+  const right = cueOf(sentence);
+  const keys = new Set([key(right)]);
+  const wrong: Cue[] = [];
+  for (const s of others) {
+    if (wrong.length === SUSPECTS - 1) break;
+    const cue = cueOf(s);
+    if (keys.has(key(cue))) continue;
+    keys.add(key(cue));
+    wrong.push(cue);
+  }
+  const suspects = shuffle([{ cue: right, correct: true }, ...wrong.map((cue) => ({ cue, correct: false }))], rnd);
+  return {
+    game: 'detective',
+    itemId: slot.itemId,
+    sentence,
+    suspects,
+    speak: sentence.text,
+    he: sentence.he,
+    showText: slot.mode === 0,
+  };
+}
+
+/**
+ * "Story stepping stones": the item's sentence plus two more of the same template and subject, each
+ * a different verb/place picture (different verbs first, seen words first), in a shuffled story
+ * order; the sentence tiles never start in order. Only subjects with at least three such pictures
+ * are used (in p7 animals only "walked" and "waved", so its stories are about people).
+ */
+function stones(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task {
+  const scene = (s: Sentence) => `${wordAt(s, 'VERB')}|${wordAt(s, 'PLACE') ?? ''}`;
+  const pattern = content.levels.flatMap((l) => l.patterns).find((p) => p.id === slot.itemId);
+  const scenesBySubject = new Map<string, Set<string>>();
+  for (const s of pattern ? sentencesFor(pattern, content, pattern.level) : []) {
+    const k = `${s.templateIndex}|${wordAt(s, 'SUBJ')}`;
+    if (!scenesBySubject.has(k)) scenesBySubject.set(k, new Set());
+    scenesBySubject.get(k)!.add(scene(s));
+  }
+  const storyable = (s: Sentence) => (scenesBySubject.get(`${s.templateIndex}|${wordAt(s, 'SUBJ')}`)?.size ?? 0) >= 3;
+  const { all, sentence } = pickSentence(slot, content, seen, rnd, storyable);
+  const subjId = wordAt(sentence, 'SUBJ')!;
+  const mates = all.filter((s) => s.templateIndex === sentence.templateIndex && wordAt(s, 'SUBJ') === subjId);
+  const allSeen = (s: Sentence) => s.wordIds.every((id) => seen.has(id));
+  const ordered = shuffle(mates, rnd);
+  const candidates = [...ordered.filter(allSeen), ...ordered.filter((x) => !allSeen(x))];
+  const picked: Sentence[] = [sentence];
+  const passes: ((s: Sentence) => boolean)[] = [
+    (s) => !picked.some((p) => wordAt(p, 'VERB') === wordAt(s, 'VERB')),
+    (s) => !picked.some((p) => scene(p) === scene(s)),
+  ];
+  for (const fresh of passes)
+    for (const s of candidates) {
+      if (picked.length === 3) break;
+      if (fresh(s)) picked.push(s);
+    }
+  const story = shuffle(picked, rnd);
+  const pictures = story.map((s): Cue => {
+    const verb = findWord(content, wordAt(s, 'VERB')!);
+    const place = wordAt(s, 'PLACE');
+    return place ? { image: verb.image, badges: [findWord(content, place).image] } : { image: verb.image };
+  });
+  const texts = story.map((s) => s.text);
+  const inOrder = (t: string[]) => t.every((x, i) => x === texts[i]);
+  let tiles = shuffle(texts, rnd);
+  for (let i = 0; i < 20 && inOrder(tiles); i++) tiles = shuffle(texts, rnd);
+  if (inOrder(tiles)) tiles = [...texts.slice(1), texts[0]];
+  const subj = findWord(content, subjId);
+  return {
+    game: 'stones',
+    itemId: slot.itemId,
+    story,
+    pictures,
+    tiles,
+    speak: `What did the ${subj.en} do yesterday?`,
+    he: `מה ${subj.gender === 'f' ? 'עשתה' : 'עשה'} ${heDef(subj.he)} אתמול?`,
+  };
+}
+
+const calDay = (w: Word) => Number(w.image.replace(/^cal:/, ''));
+
+/**
+ * "Day planner": "On Tuesday I swim." (the day pattern, a seen verb when any), the verb's picture
+ * and all seven calendar cards (the answer space, even days not yet seen).
+ */
+function planner(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task {
+  const day = findWord(content, slot.itemId);
+  const pattern = content.levels
+    .flatMap((l) => l.patterns)
+    .find((p) => p.templates.some((t) => Object.values(t.slots).some((sp) => sp.tag === 'day')));
+  if (!pattern) throw new Error('No day pattern for planner');
+  const all = sentencesFor(pattern, content, pattern.level).filter((s) => wordAt(s, 'VERB') !== undefined && s.wordIds.includes(day.id));
+  if (all.length === 0) throw new Error(`No day sentence for: ${day.id}`);
+  const seenVerb = all.filter((s) => seen.has(wordAt(s, 'VERB')!));
+  const pool = seenVerb.length > 0 ? seenVerb : all;
+  const sentence = pool[Math.floor(rnd() * pool.length)];
+  const verb = findWord(content, wordAt(sentence, 'VERB')!);
+  const days = allWords(content)
+    .filter((w) => w.tags?.includes('day'))
+    .sort((a, b) => calDay(a) - calDay(b))
+    .map((w) => ({ wordId: w.id, cue: { image: w.image } as Cue, correct: w.id === day.id }));
+  return {
+    game: 'planner',
+    itemId: slot.itemId,
+    word: day,
+    sentence,
+    cue: { image: verb.image },
+    days,
+    speak: sentence.text,
+    he: sentence.he,
+    showText: slot.mode === 0,
+  };
+}
+
 export function buildTask(
   slot: Slot,
   content: Content,
@@ -421,5 +667,15 @@ export function buildTask(
       return memory(slot, content, seen, rnd);
     case 'type-word':
       return typeWord(slot, content);
+    case 'parrot':
+      return parrot(slot, content, seen, rnd);
+    case 'potion':
+      return potion(slot, content, seen, rnd);
+    case 'detective':
+      return detective(slot, content, seen, rnd);
+    case 'stones':
+      return stones(slot, content, seen, rnd);
+    case 'planner':
+      return planner(slot, content, seen, rnd);
   }
 }

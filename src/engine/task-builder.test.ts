@@ -589,6 +589,231 @@ describe('buildTask', () => {
     });
   });
 
+  describe('batch B', () => {
+    const words = c.levels.flatMap((l) => l.words);
+    const byId = new Map(words.map((w) => [w.id, w]));
+    const patterns = c.levels.flatMap((l) => l.patterns);
+    const pslot = (itemId: string, game: Slot['game'], mode: 0 | 1 | 2 = 1): Slot => slot({ itemId, kind: 'pattern', game, mode });
+    const build = (sl: Slot, sd: number, seenSet: Set<string> = seen) => buildTask(sl, c, seenSet, seeded(sd), true);
+
+    describe('parrot', () => {
+      const parrot = (id: string, mode: 0 | 1 | 2, sd: number, seenSet: Set<string> = seen) => {
+        const t = build(slot({ itemId: id, game: 'parrot', mode }), sd, seenSet);
+        if (t.game !== 'parrot') throw new Error(t.game);
+        return t;
+      };
+      it('sequence of 2 / 3 / 4 words by mode including the target; 6 distinct pictures holding every sequence word', () => {
+        for (const [mode, n] of [[0, 2], [1, 3], [2, 4]] as const) {
+          for (let sd = 0; sd < 15; sd++) {
+            for (const id of ['cat', 'red', 'apple', 'run', 'monday', 'park']) {
+              const t = parrot(id, mode, sd);
+              expect(t.sequence).toHaveLength(n);
+              expect(t.sequence.map((x) => x.id)).toContain(id);
+              expect(new Set(t.sequence.map((x) => x.id)).size).toBe(n);
+              for (const x of t.sequence) expect(x.en).toBe(byId.get(x.id)!.en);
+              expect(t.pictures).toHaveLength(6);
+              expect(new Set(t.pictures.map((p) => p.cue.image)).size).toBe(6);
+              expect(new Set(t.pictures.map((p) => p.id)).size).toBe(6);
+              for (const x of t.sequence) expect(t.pictures.find((p) => p.id === x.id)!.cue.image).toBe(byId.get(x.id)!.image);
+              expect(t.word.id).toBe(id);
+              expect(t.he).toBe(t.sequence.map((x) => wordGloss(byId.get(x.id)!)).join(', '));
+            }
+          }
+        }
+      });
+      it('spoken words are the target plus SEEN words of its level or its mixed levels', () => {
+        const few = new Set(['cat', 'dog', 'bird', 'red', 'blue', 'apple']);
+        const lvl1Mix = new Set([1, ...(c.levels[0].mixWith ?? [])]);
+        for (let sd = 0; sd < 30; sd++) {
+          const t = parrot('cat', 2, sd, few);
+          for (const x of t.sequence) {
+            expect(few.has(x.id), x.id).toBe(true);
+            expect(lvl1Mix.has(byId.get(x.id)!.level), x.id).toBe(true);
+          }
+        }
+      });
+      it('the target is not always first', () => {
+        const at = new Set<number>();
+        for (let sd = 0; sd < 30; sd++) at.add(parrot('cat', 1, sd).sequence.findIndex((x) => x.id === 'cat'));
+        expect(at.size).toBeGreaterThan(1);
+      });
+      it('with too few seen words the sequence shrinks instead of using unseen words', () => {
+        const t = parrot('cat', 2, 1, new Set(['cat', 'dog']));
+        expect(t.sequence.map((x) => x.id).sort()).toEqual(['cat', 'dog']);
+        expect(t.pictures).toHaveLength(6);
+      });
+    });
+
+    describe('potion', () => {
+      const potion = (id: string, mode: 0 | 1 | 2, sd: number, seenSet: Set<string> = seen) => {
+        const t = build(pslot(id, 'potion', mode), sd, seenSet);
+        if (t.game !== 'potion') throw new Error(t.game);
+        return t;
+      };
+      const multi = ['p2-the-noun-is-color', 'p4-he-she-likes', 'p5-can', 'p6-is-ing', 'p7-yesterday', 'p8-on-day-i', 'p9-adj-subj-ing-place', 'p9-yesterday-place'];
+      it('one shelf per template slot in template order, 3 bottles each, exactly one correct = the sentence word', () => {
+        for (const id of multi) {
+          for (let sd = 0; sd < 10; sd++) {
+            const t = potion(id, 1, sd);
+            const tpl = patterns.find((p) => p.id === id)!.templates[t.sentence.templateIndex];
+            const order = tpl.en.flatMap((tok) => {
+              const m = /^\{(\w+)(\+\w+)?\}$/.exec(tok);
+              return m ? [m[1]] : [];
+            });
+            expect(t.shelves.map((sh) => sh.slot)).toEqual(order);
+            for (const sh of t.shelves) {
+              expect(sh.bottles).toHaveLength(3);
+              const right = sh.bottles.filter((b) => b.correct);
+              expect(right).toHaveLength(1);
+              const wid = t.sentence.wordIds[t.sentence.slots.indexOf(sh.slot)];
+              expect(right[0].wordId).toBe(wid);
+              expect(right[0].cue.image).toBe(byId.get(wid)!.image);
+              expect(new Set(sh.bottles.map((b) => b.cue.image)).size).toBe(3);
+              for (const b of sh.bottles) {
+                const w = byId.get(b.wordId)!;
+                const spec = tpl.slots[sh.slot];
+                expect(w.pos, `${id} ${sh.slot} ${w.id}`).toBe(spec.pos);
+                if (spec.tag) expect(w.tags ?? []).toContain(spec.tag);
+                if (spec.excludeTag) expect(w.tags ?? []).not.toContain(spec.excludeTag);
+                if (spec.requires === 'enEd') expect(w.enEd).toBeTruthy();
+                expect(spec.excludeIds ?? []).not.toContain(w.id);
+              }
+            }
+            expect(t.speak).toBe(t.sentence.text);
+            expect(t.he).toBe(t.sentence.he);
+          }
+        }
+      });
+      it('parts rebuild the sentence: labels for literal tokens, a shelf per slot', () => {
+        for (const id of multi) {
+          const t = potion(id, 0, 3);
+          const shelves = t.parts.filter((p): p is { shelf: number } => 'shelf' in p).map((p) => p.shelf);
+          expect(shelves).toEqual(t.shelves.map((_, i) => i));
+          const tokens = t.parts.map((p) => ('label' in p ? p.label : '#'));
+          expect(tokens.length).toBe(t.sentence.en.length);
+          t.sentence.en.forEach((w, i) => {
+            if (tokens[i] !== '#') expect(tokens[i]).toBe(w);
+          });
+        }
+        const p9 = potion('p9-yesterday-place', 1, 2);
+        expect(p9.parts.map((p) => ('label' in p ? p.label : '#')).slice(0, 2)).toEqual(['Yesterday', 'the']);
+      });
+      it('text shown in mode 0 only', () => {
+        expect(potion('p6-is-ing', 0, 1).showText).toBe(true);
+        expect(potion('p6-is-ing', 1, 1).showText).toBe(false);
+        expect(potion('p6-is-ing', 2, 1).showText).toBe(false);
+      });
+    });
+
+    describe('detective', () => {
+      const detective = (id: string, mode: 0 | 1 | 2, sd: number, seenSet: Set<string> = seen) => {
+        const t = build(pslot(id, 'detective', mode), sd, seenSet);
+        if (t.game !== 'detective') throw new Error(t.game);
+        return t;
+      };
+      const key = (cue: { image: string; tint?: string; badges?: string[] }) => `${cue.image}|${cue.tint ?? ''}|${(cue.badges ?? []).join(',')}`;
+      it('6 composed suspects, exactly one correct, all different; subject picture + verb badge (+ place badge)', () => {
+        for (const id of ['p5-can', 'p6-is-ing', 'p7-yesterday', 'p9-adj-subj-ing-place', 'p9-yesterday-place']) {
+          for (let sd = 0; sd < 15; sd++) {
+            const t = detective(id, 1, sd);
+            expect(t.suspects).toHaveLength(6);
+            expect(t.suspects.filter((x) => x.correct)).toHaveLength(1);
+            expect(new Set(t.suspects.map((x) => key(x.cue))).size).toBe(6);
+            const s = t.sentence;
+            const at = (slotName: string) => s.wordIds[s.slots.indexOf(slotName)];
+            const right = t.suspects.find((x) => x.correct)!.cue;
+            expect(right.image).toBe(byId.get(at('SUBJ'))!.image);
+            const hasPlace = s.slots.includes('PLACE');
+            expect(right.badges).toEqual(hasPlace ? [byId.get(at('VERB'))!.image, byId.get(at('PLACE'))!.image] : [byId.get(at('VERB'))!.image]);
+            if (s.slots.includes('ADJ')) expect(right.tint).toBe(byId.get(at('ADJ'))!.image.replace('swatch:', ''));
+            else expect(right.tint).toBeUndefined();
+            for (const x of t.suspects) expect(x.cue.badges).toHaveLength(hasPlace ? 2 : 1);
+            expect(t.speak).toBe(s.text);
+            expect(t.he).toBe(s.he);
+          }
+        }
+      });
+      it('never a white (untintable) subject in p9a', () => {
+        for (let sd = 0; sd < 30; sd++) for (const x of detective('p9-adj-subj-ing-place', 1, sd).suspects) expect(x.cue.tint).not.toBe('#f8f8f8');
+      });
+      it('text shown in mode 0 only', () => {
+        expect(detective('p6-is-ing', 0, 1).showText).toBe(true);
+        expect(detective('p6-is-ing', 2, 1).showText).toBe(false);
+      });
+    });
+
+    describe('stones', () => {
+      const stones = (id: string, sd: number, seenSet: Set<string> = seen) => {
+        const t = build(pslot(id, 'stones', 1), sd, seenSet);
+        if (t.game !== 'stones') throw new Error(t.game);
+        return t;
+      };
+      it('three sentences: same template and subject, three different pictures (verbs differ in p7); pictures and tiles match', () => {
+        for (const id of ['p7-yesterday', 'p9-yesterday-place']) {
+          for (let sd = 0; sd < 20; sd++) {
+            const t = stones(id, sd);
+            expect(t.story).toHaveLength(3);
+            const subj = (s: (typeof t.story)[0]) => s.wordIds[s.slots.indexOf('SUBJ')];
+            const verb = (s: (typeof t.story)[0]) => s.wordIds[s.slots.indexOf('VERB')];
+            expect(new Set(t.story.map(subj)).size).toBe(1);
+            expect(new Set(t.story.map((s) => s.templateIndex)).size).toBe(1);
+            if (id === 'p7-yesterday') expect(new Set(t.story.map(verb)).size).toBe(3);
+            expect(new Set(t.pictures.map((p) => JSON.stringify(p))).size).toBe(3);
+            expect(new Set(t.tiles).size).toBe(3);
+            t.story.forEach((s, i) => {
+              const place = s.slots.includes('PLACE') ? byId.get(s.wordIds[s.slots.indexOf('PLACE')])!.image : undefined;
+              expect(t.pictures[i]).toEqual(place ? { image: byId.get(verb(s))!.image, badges: [place] } : { image: byId.get(verb(s))!.image });
+            });
+            expect([...t.tiles].sort()).toEqual(t.story.map((s) => s.text).sort());
+            expect(t.tiles).not.toEqual(t.story.map((s) => s.text));
+            const w = byId.get(subj(t.story[0]))!;
+            expect(t.speak).toBe(`What did the ${w.en} do yesterday?`);
+            expect(t.he).toBe(`מה ${w.gender === 'f' ? 'עשתה' : 'עשה'} ${heDef(w.he)} אתמול?`);
+          }
+        }
+      });
+      it('the story uses seen words when possible', () => {
+        const few = new Set(['mom', 'walk', 'talk', 'cook', 'paint', 'dog']);
+        for (let sd = 0; sd < 20; sd++) for (const s of stones('p7-yesterday', sd, few).story) for (const wid of s.wordIds) expect(few.has(wid), wid).toBe(true);
+      });
+    });
+
+    describe('planner', () => {
+      const planner = (id: string, mode: 0 | 1 | 2, sd: number, seenSet: Set<string> = seen) => {
+        const t = build(slot({ itemId: id, game: 'planner', mode }), sd, seenSet);
+        if (t.game !== 'planner') throw new Error(t.game);
+        return t;
+      };
+      const days = words.filter((w) => w.tags?.includes('day'));
+      it('"On Tuesday I swim.": the target day, a p8 verb; all 7 day cards Sunday first, exactly one correct', () => {
+        const p8 = patterns.find((p) => p.id === 'p8-on-day-i')!;
+        for (const d of days) {
+          for (let sd = 0; sd < 10; sd++) {
+            const t = planner(d.id, (sd % 3) as 0 | 1 | 2, sd);
+            expect(t.word.id).toBe(d.id);
+            expect(t.sentence.patternId).toBe('p8-on-day-i');
+            expect(t.sentence.wordIds).toContain(d.id);
+            const verbId = t.sentence.wordIds[t.sentence.slots.indexOf('VERB')];
+            expect(p8.templates[0].slots.VERB.excludeIds ?? []).not.toContain(verbId);
+            expect(t.cue).toEqual({ image: byId.get(verbId)!.image });
+            expect(t.days.map((x) => x.cue.image)).toEqual(['cal:1', 'cal:2', 'cal:3', 'cal:4', 'cal:5', 'cal:6', 'cal:7']);
+            expect(t.days.filter((x) => x.correct).map((x) => x.wordId)).toEqual([d.id]);
+            expect(t.speak).toBe(t.sentence.text);
+            expect(t.speak).toMatch(new RegExp(`^On ${d.en} I \\w+\\.$`));
+            expect(t.he).toBe(t.sentence.he);
+            expect(t.showText).toBe(sd % 3 === 0);
+          }
+        }
+      });
+      it('the verb is a seen one when any is seen', () => {
+        for (let sd = 0; sd < 20; sd++) {
+          const t = planner('tuesday', 1, sd, new Set(['tuesday', 'swim', 'read']));
+          expect(['On Tuesday I swim.', 'On Tuesday I read.']).toContain(t.speak);
+        }
+      });
+    });
+  });
+
   it('hear-and-tap Hebrew uses heDef: "הקישי על הוורוד"', () => {
     const t = buildTask(slot({ itemId: 'pink', game: 'hear-and-tap' }), c, seen, seeded(1), true);
     if (t.game !== 'hear-and-tap') throw new Error();

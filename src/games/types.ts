@@ -72,6 +72,66 @@ export type Task =
       /** The small picture shows in modes 0-1; mode 2 is sound only. */
       showPicture: boolean;
       he: string;
+    }
+  | {
+      game: 'parrot';
+      itemId: string;
+      word: Word;
+      /** The spoken order (2, 3 or 4 words by mode): the target and other seen words. */
+      sequence: { id: string; en: string }[];
+      /** Six shuffled pictures: the sequence words plus fillers. */
+      pictures: { id: string; cue: Cue }[];
+      he: string;
+    }
+  | {
+      game: 'potion';
+      itemId: string;
+      sentence: Sentence;
+      /** The sentence in template order: fixed labels ("The", "is", "in the") and shelf positions. */
+      parts: ({ label: string } | { shelf: number })[];
+      /** One shelf per slot, in template order; three bottles each, exactly one correct. */
+      shelves: { slot: string; bottles: { wordId: string; cue: Cue; correct: boolean }[] }[];
+      speak: string;
+      he: string;
+      /** Mode 0 also shows the sentence. */
+      showText: boolean;
+    }
+  | {
+      game: 'detective';
+      itemId: string;
+      sentence: Sentence;
+      /** Six composed tiles (subject + verb badge [+ place badge]); exactly one matches the sentence. */
+      suspects: { cue: Cue; correct: boolean }[];
+      speak: string;
+      he: string;
+      showText: boolean;
+    }
+  | {
+      game: 'stones';
+      itemId: string;
+      /** Three sentences, same subject and template, in story order. */
+      story: Sentence[];
+      /** The story pictures, in story order (verb picture, place badge where the template has one). */
+      pictures: Cue[];
+      /** The three sentence texts, shuffled (never already in story order). */
+      tiles: string[];
+      /** "What did the dog do yesterday?" */
+      speak: string;
+      he: string;
+    }
+  | {
+      game: 'planner';
+      itemId: string;
+      /** The target day. */
+      word: Word;
+      sentence: Sentence;
+      /** The verb's picture, to be put on the right day. */
+      cue: Cue;
+      /** All seven calendar cards, Sunday first; exactly one correct. */
+      days: { wordId: string; cue: Cue; correct: boolean }[];
+      speak: string;
+      he: string;
+      showText: boolean;
     };
 
 export interface GameProps {

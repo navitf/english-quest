@@ -53,7 +53,12 @@ export type GameId =
   | 'unscramble'
   | 'feed'
   | 'memory'
-  | 'type-word';
+  | 'type-word'
+  | 'parrot'
+  | 'potion'
+  | 'detective'
+  | 'stones'
+  | 'planner';
 export interface Level {
   level: number;
   name: string;
