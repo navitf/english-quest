@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const levelsDir = join(root, 'content', 'levels');
@@ -9,7 +9,7 @@ const outFile = join(root, 'src', 'content', 'content.json');
 
 const GAMES = ['picture-match', 'word-match', 'hear-and-tap', 'build-sentence', 'balloon-hangman', 'unscramble'];
 const POS = ['noun', 'adj', 'verb'];
-const TAGS = ['animate', 'person'];
+const TAGS = ['animate', 'person', 'day', 'place'];
 const POS_MSG = "must be 'noun', 'adj' or 'verb'";
 
 function fail(file, field, msg) {
@@ -22,7 +22,7 @@ function validateWord(file, w, i, level) {
   for (const k of ['id', 'en', 'he', 'image']) if (!isStr(w[k])) fail(file, `${f}.${k}`, 'must be a non-empty string');
   if (!POS.includes(w.pos)) fail(file, `${f}.pos`, POS_MSG);
   if (w.level !== level) fail(file, `${f}.level`, `must equal level ${level}`);
-  if (!/^(emoji:[0-9a-f]{4,5}(-[0-9a-f]{4,5}){0,4}|swatch:#[0-9a-f]{6})$/.test(w.image)) fail(file, `${f}.image`, 'has invalid format');
+  if (!/^(emoji:[0-9a-f]{4,5}(-[0-9a-f]{4,5}){0,4}|swatch:#[0-9a-f]{6}|cal:[1-7])$/.test(w.image)) fail(file, `${f}.image`, 'has invalid format');
   if (w.gender !== undefined && !['m', 'f'].includes(w.gender)) fail(file, `${f}.gender`, "must be 'm' or 'f'");
   for (const k of ['heF', 'hePlural', 'plural', 'enS', 'enIng', 'enEd', 'heInf', 'hePast', 'hePastF']) if (w[k] !== undefined && !isStr(w[k])) fail(file, `${f}.${k}`, 'must be a non-empty string');
   if (w.countable !== undefined && typeof w.countable !== 'boolean') fail(file, `${f}.countable`, 'must be boolean');
@@ -53,7 +53,9 @@ function validatePattern(file, p, i, level) {
     if (!Array.isArray(t.en) || !t.en.every(isStr)) fail(file, `${g}.en`, 'must be an array of strings');
     if (!isStr(t.he)) fail(file, `${g}.he`, 'must be a non-empty string');
     if (typeof t.slots !== 'object' || t.slots === null) fail(file, `${g}.slots`, 'must be an object');
-    if ('VERB' in t.slots && !('SUBJ' in t.slots)) fail(file, `${g}.slots`, 'with a VERB slot must also have a SUBJ slot');
+    // The verb needs a subject: a SUBJ slot, or the speaker "I" ("On Monday I swim").
+    if ('VERB' in t.slots && !('SUBJ' in t.slots) && !t.en.includes('I'))
+      fail(file, `${g}.slots`, 'with a VERB slot must also have a SUBJ slot or a literal "I"');
     for (const [name, s] of Object.entries(t.slots)) {
       if (!POS.includes(s.pos)) fail(file, `${g}.slots.${name}.pos`, POS_MSG);
       if (s.countable !== undefined && typeof s.countable !== 'boolean') fail(file, `${g}.slots.${name}.countable`, 'must be boolean');
@@ -63,7 +65,7 @@ function validatePattern(file, p, i, level) {
   });
 }
 
-function validateLevel(file, l) {
+export function validateLevel(file, l) {
   if (typeof l.level !== 'number') fail(file, 'level', 'must be a number');
   if (!isStr(l.name)) fail(file, 'name', 'must be a non-empty string');
   if (!Array.isArray(l.games) || !l.games.every((g) => GAMES.includes(g))) fail(file, 'games', 'must be an array of known game ids');
@@ -73,14 +75,18 @@ function validateLevel(file, l) {
   l.patterns.forEach((p, i) => validatePattern(file, p, i, l.level));
 }
 
-const files = readdirSync(levelsDir).filter((f) => f.endsWith('.json')).sort();
-const levels = files.map((file) => {
-  const level = JSON.parse(readFileSync(join(levelsDir, file), 'utf8'));
-  validateLevel(file, level);
-  return level;
-});
+function main() {
+  const files = readdirSync(levelsDir).filter((f) => f.endsWith('.json')).sort();
+  const levels = files.map((file) => {
+    const level = JSON.parse(readFileSync(join(levelsDir, file), 'utf8'));
+    validateLevel(file, level);
+    return level;
+  });
 
-const version = parseInt(createHash('sha1').update(JSON.stringify(levels)).digest('hex').slice(0, 8), 16);
-mkdirSync(dirname(outFile), { recursive: true });
-writeFileSync(outFile, JSON.stringify({ version, levels }, null, 2) + '\n');
-console.log(`content: ${levels.length} levels, version ${version}`);
+  const version = parseInt(createHash('sha1').update(JSON.stringify(levels)).digest('hex').slice(0, 8), 16);
+  mkdirSync(dirname(outFile), { recursive: true });
+  writeFileSync(outFile, JSON.stringify({ version, levels }, null, 2) + '\n');
+  console.log(`content: ${levels.length} levels, version ${version}`);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

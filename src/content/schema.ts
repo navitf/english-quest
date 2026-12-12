@@ -6,7 +6,7 @@ export interface Word {
   pos: Pos;
   gender?: 'm' | 'f'; // nouns only
   heF?: string; // adjectives and verbs (present): feminine Hebrew form
-  tags?: string[]; // nouns: 'animate' (animals, people), 'person' (people)
+  tags?: string[]; // nouns: 'animate' (animals, people), 'person' (people), 'day' (Sunday…Saturday), 'place'
   enS?: string; // verbs: third person singular ("runs")
   enIng?: string; // verbs: "running"
   enEd?: string; // verbs: regular past ("walked")
@@ -18,7 +18,7 @@ export interface Word {
   plural?: string; // English irregular plural (e.g. "fish")
   countable?: boolean; // default true for nouns
   likesSingular?: boolean; // "I like {NOUN+s}" stays singular: "I like pizza" / "אני אוהבת פיצה"
-  image: string; // "emoji:1f408" | "emoji:1f9d1-200d-1f3eb" | "swatch:#d62828"
+  image: string; // "emoji:1f408" | "emoji:1f9d1-200d-1f3eb" | "swatch:#d62828" | "cal:2" (calendar card, day 2 = Monday)
   level: number;
 }
 export interface SlotSpec {
@@ -29,6 +29,7 @@ export interface SlotSpec {
   requires?: 'enEd'; // verb must have a regular past
 }
 export interface Template {
+  /** Word tiles. A VERB slot needs a SUBJ slot or a literal "I" (the speaker, a girl). */
   en: string[];
   he: string; // tokens; see Task 5 for slot syntax
   slots: Record<string, SlotSpec>;

@@ -21,7 +21,8 @@ export function Unscramble({ task, onResult, speak, onLookup }: UnscrambleProps)
   const word = task.word.en;
   useSpeakOnMount(speak, word);
   const later = useTimeouts();
-  const answer = word.split('');
+  // Spelled in lowercase, like the letters in the bag ("Monday" → m-o-n-d-a-y).
+  const answer = word.toLowerCase().split('');
   const [slots, setSlots] = useState<Slots>(() => answer.map(() => null));
   const [phase, setPhase] = useState<Phase>('build');
   const done = useRef(false);

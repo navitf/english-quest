@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import content from '../content/content.json';
-import type { Content } from '../content/schema';
+import type { Content, Pattern, Word } from '../content/schema';
 import { sentencesFor } from './sentences';
 
 const c = content as unknown as Content;
@@ -155,6 +155,49 @@ describe('sentencesFor', () => {
       expect(find('p5-can', 'The dog can run.')).toBeDefined();
       expect(find('p5-can', 'The girl can read.')!.he).toBe('הילדה יכולה לקרוא');
       expect(find('p7-yesterday', 'Yesterday the dog waved.')).toBeDefined();
+    });
+  });
+
+  describe('speaker "I" and the topic cue (fixture level 8)', () => {
+    const day = (id: string, en: string, he: string, n: number, gender: 'm' | 'f' = 'm'): Word => ({
+      id, en, he, pos: 'noun', gender, countable: false, tags: ['day'], image: `cal:${n}`, level: 8,
+    });
+    const onDay = (en: string[]): Pattern => ({
+      id: 'px-on-day',
+      name: 'x',
+      level: 8,
+      heExplain: 'x',
+      templates: [{ en, he: 'ב{DAY} אני {VERB}', slots: { DAY: { pos: 'noun', tag: 'day' }, VERB: { pos: 'verb' } } }],
+    });
+    const fx: Content = {
+      ...c,
+      levels: [
+        ...c.levels.filter((l) => l.level <= 7),
+        {
+          level: 8,
+          name: 'Days',
+          games: [],
+          words: [day('fx-monday', 'Monday', 'יום שני', 2), day('fx-saturday', 'Saturday', 'שבת', 7, 'f')],
+          patterns: [],
+        },
+      ],
+    };
+    const xs = sentencesFor(onDay(['On', '{DAY}', 'I', '{VERB}']), fx, 8);
+    const get = (text: string) => xs.find((s) => s.text === text);
+    it('On Monday I swim / ביום שני אני שוחה (speaker is the girl)', () => {
+      expect(get('On Monday I swim.')!.he).toBe('ביום שני אני שוחה');
+    });
+    it('a literal "I" satisfies person-only verbs: On Saturday I read / בשבת אני קוראת', () => {
+      expect(get('On Saturday I read.')!.he).toBe('בשבת אני קוראת');
+    });
+    it('without SUBJ or "I", person-only verbs drop out', () => {
+      const ys = sentencesFor(onDay(['On', '{DAY}', 'we', '{VERB}']), fx, 8);
+      expect(ys.length).toBeGreaterThan(0);
+      expect(ys.some((s) => s.wordIds.includes('read'))).toBe(false);
+    });
+    it("cue prefers the filled word of the pattern's own level over the verb", () => {
+      expect(get('On Monday I swim.')!.cue).toEqual({ image: 'cal:2' });
+      expect(get('On Saturday I read.')!.cue).toEqual({ image: 'cal:7' });
     });
   });
 });

@@ -102,6 +102,8 @@ export function sentencesFor(pattern: Pattern, content: Content, maxLevel: numbe
     const names = Object.keys(t.slots).sort((a, b) => Number(b === subj) - Number(a === subj));
     const pools = names.map((n) => words.filter((w) => fitsSlot(w, t.slots[n])));
     const nounPlural = t.en.includes('{NOUN+s}');
+    // No SUBJ slot but a literal "I": the speaker (a person) is the subject ("On Monday I read").
+    const speakerIsI = subj === undefined && t.en.includes('I');
     const combos = (i: number, acc: Word[]): Word[][] =>
       i === pools.length ? [acc] : pools[i].flatMap((w) => combos(i + 1, [...acc, w]));
     for (const combo of combos(0, [])) {
@@ -109,13 +111,17 @@ export function sentencesFor(pattern: Pattern, content: Content, maxLevel: numbe
       names.forEach((n, i) => (fill[n] = combo[i]));
       // "The fish can read": a verb with subjectTag needs a subject carrying that tag
       const subject = subj ? fill[subj] : undefined;
-      if (combo.some((w) => w.subjectTag !== undefined && !(subject && hasTag(subject, w.subjectTag)))) continue;
+      const subjectOk = (tag: string) => (subject ? hasTag(subject, tag) : speakerIsI && tag === 'person');
+      if (combo.some((w) => w.subjectTag !== undefined && !subjectOk(w.subjectTag))) continue;
       const { en, he } = fillTemplate(t, fill);
       const noun = fill['NOUN'];
       const adj = fill['ADJ'];
       const verb = combo.find((w) => w.pos === 'verb');
-      const cue: Cue = { image: verb?.image ?? noun?.image ?? combo[0].image };
-      if (!verb) {
+      // The topic's own word (a non-subject noun or verb of the pattern's level), else the verb, else the noun.
+      const own = names.find((n) => n !== 'SUBJ' && fill[n].pos !== 'adj' && fill[n].level === pattern.level);
+      const cueWord = own ? fill[own] : (verb ?? noun ?? combo[0]);
+      const cue: Cue = { image: cueWord.image };
+      if (!verb && cueWord === noun) {
         if (adj) cue.tint = adj.image.replace(/^swatch:/, '');
         if (nounPlural && noun && !staysSingular(noun)) cue.count = 3;
       }

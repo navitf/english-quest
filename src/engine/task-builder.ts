@@ -155,9 +155,31 @@ function hearAndTapVerb(slot: Slot, verb: Word, content: Content, rnd: Rnd): Tas
   };
 }
 
+/** "Find Monday!": the day's calendar card among other days' cards. */
+function hearAndTapDay(slot: Slot, day: Word, content: Content, rnd: Rnd): Task {
+  const others = shuffle(
+    allWords(content).filter((w) => w.id !== day.id && w.tags?.includes('day')),
+    rnd,
+  ).slice(0, slot.mode === 0 ? 3 : 4);
+  const objects = shuffle(
+    [day, ...others].map((w) => ({ cue: { image: w.image } as Cue, correct: w.id === day.id })),
+    rnd,
+  );
+  const sentence = `Find ${day.en}!`;
+  return {
+    game: 'hear-and-tap',
+    itemId: slot.itemId,
+    sentence,
+    objects,
+    speak: sentence,
+    he: `מצאי: ${day.he}`,
+  };
+}
+
 function hearAndTap(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task {
   const word = findWord(content, slot.itemId);
   if (word.pos === 'verb') return hearAndTapVerb(slot, word, content, rnd);
+  if (word.tags?.includes('day')) return hearAndTapDay(slot, word, content, rnd);
   return word.pos === 'adj' ? hearAndTapAdjective(slot, word, content, rnd) : hearAndTapNoun(slot, word, content, seen, rnd);
 }
 
@@ -192,11 +214,15 @@ function hangman(slot: Slot, content: Content): Task {
   };
 }
 
-/** The word's letters jumbled in the bag: never in spelling order (rotate when every shuffle collides). */
+/**
+ * The word's letters (lowercase: "Monday" is spelled m-o-n-d-a-y) jumbled in the bag: never in
+ * spelling order (rotate when every shuffle collides).
+ */
 function unscramble(slot: Slot, content: Content, rnd: Rnd): Task {
   const word = findWord(content, slot.itemId.replace(/^spell:/, ''));
-  const chars = word.en.split('');
-  const inOrder = (t: string[]) => t.join('') === word.en;
+  const en = word.en.toLowerCase();
+  const chars = en.split('');
+  const inOrder = (t: string[]) => t.join('') === en;
   let letters = shuffle(chars, rnd);
   for (let i = 0; i < 50 && inOrder(letters); i++) letters = shuffle(chars, rnd);
   if (inOrder(letters)) letters = [...chars.slice(1), chars[0]];

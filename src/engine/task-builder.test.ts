@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import content from '../content/content.json';
-import type { Content } from '../content/schema';
+import type { Content, Word } from '../content/schema';
 import { seeded } from './rng';
 import type { Slot } from './scheduler';
 import { introFor } from '../screens/Introduce';
@@ -237,5 +237,39 @@ describe('buildTask', () => {
     expect(h.he).toBe('לרוץ');
     expect(introFor(slot({ itemId: 'run', introduce: true }), c, seen).he).toBe('לרוץ');
     expect(wordGloss(c.levels[0].words[0])).toBe(c.levels[0].words[0].he);
+  });
+
+  describe('capitalised day words (fixture level 8)', () => {
+    const names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const days: Word[] = names.map((en, i) => ({
+      id: `fx-${en.toLowerCase()}`, en, he: `יום ${i + 1}`, pos: 'noun', gender: 'm', countable: false, tags: ['day'], image: `cal:${i + 1}`, level: 8,
+    }));
+    const fx: Content = {
+      ...c,
+      levels: [...c.levels.filter((l) => l.level <= 7), { level: 8, name: 'Days', games: [], words: days, patterns: [] }],
+    };
+    it('unscramble letters are lowercase', () => {
+      for (let s = 0; s < 10; s++) {
+        const t = buildTask(slot({ itemId: 'spell:fx-monday', kind: 'spelling', game: 'unscramble' }), fx, seen, seeded(s), true);
+        if (t.game !== 'unscramble') throw new Error();
+        expect([...t.letters].sort()).toEqual('monday'.split('').sort());
+        expect(t.letters.join('')).not.toBe('monday');
+      }
+    });
+    it('hear-and-tap for a day: "Find Monday!", calendar cards of other days, one correct', () => {
+      for (let s = 0; s < 20; s++) {
+        const mode = (s % 3) as 0 | 1 | 2;
+        const t = buildTask(slot({ itemId: 'fx-monday', game: 'hear-and-tap', mode }), fx, seen, seeded(s), true);
+        if (t.game !== 'hear-and-tap') throw new Error();
+        expect(t.sentence).toBe('Find Monday!');
+        expect(t.speak).toBe('Find Monday!');
+        expect(t.he).toBe('מצאי: יום 2');
+        expect(t.objects).toHaveLength(mode === 0 ? 4 : 5);
+        expect(t.objects.filter((o) => o.correct)).toHaveLength(1);
+        expect(t.objects.find((o) => o.correct)!.cue).toEqual({ image: 'cal:2' });
+        for (const o of t.objects) expect(o.cue.image).toMatch(/^cal:[1-7]$/);
+        expect(new Set(t.objects.map((o) => o.cue.image)).size).toBe(t.objects.length);
+      }
+    });
   });
 });
