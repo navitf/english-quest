@@ -21,10 +21,15 @@ export function loadLineArt(src: string): Promise<string> {
 
 export type LineArtState = { status: 'loading' } | { status: 'ready'; art: string } | { status: 'error' };
 
-export function useLineArt(src: string): [LineArtState, () => void] {
-  const [state, setState] = useState<LineArtState>({ status: 'loading' });
+/** Loads line art for `src`; a null src never fetches and reports an error. */
+export function useLineArt(src: string | null): [LineArtState, () => void] {
+  const [state, setState] = useState<LineArtState>(src ? { status: 'loading' } : { status: 'error' });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    if (!src) {
+      setState({ status: 'error' });
+      return;
+    }
     let alive = true;
     setState({ status: 'loading' });
     loadLineArt(src).then(
@@ -46,7 +51,7 @@ interface Props {
   fallback?: string;
 }
 
-/** A colouring page with its stored fills, as inline SVG. */
+/** A coloring page with its stored fills, as inline SVG. */
 export function LineArt({ src, fills, class: cls, fallback }: Props) {
   const [state] = useLineArt(src);
   if (state.status !== 'ready') {

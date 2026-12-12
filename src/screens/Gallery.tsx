@@ -9,11 +9,12 @@ interface Props {
   onBack: () => void;
 }
 
-/** Unlocked colouring pages; locked ones are not shown. */
+/** Unlocked coloring pages; locked ones are not shown. */
 export function Gallery({ progress, onPick, onBack }: Props) {
   const pages = progress.unlocked.map(pagePrize).filter((p): p is PagePrize => !!p);
   return (
     <div class="gallery">
+      <h2 class="gallery-title">My coloring pages</h2>
       <div class="gallery-grid">
         {pages.map((p) => (
           <button key={p.id} type="button" class="gallery-page" aria-label={p.name} onClick={() => onPick(p.id)}>

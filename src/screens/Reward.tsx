@@ -39,7 +39,7 @@ export function Reward({ reward, nextTopic, audio, onPlayAgain, onHome }: Props)
       )}
       {won?.kind === 'page' && (
         <div class="reward-item">
-          <span class="reward-new">New colouring page!</span>
+          <span class="reward-new">New coloring page!</span>
           <LineArt src={pageSrc(won)} fills={{}} fallback={pageSrc(won)} class="reward-page" />
           <span class="reward-name">{won.name}</span>
         </div>

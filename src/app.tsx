@@ -147,7 +147,7 @@ function MainApp() {
           onPickTopic={(level) => setProgress({ ...progress, currentLevel: level })}
           onParentGate={() => setScreen('gate')}
           onMoveItem={(id, x, y) => setProgress({ ...progress, room: { ...progress.room, [id]: { x, y } } })}
-          onColouring={() => setScreen('gallery')}
+          onColoring={() => setScreen('gallery')}
           onCostume={(id) => setProgress({ ...progress, costume: id })}
         />
       );

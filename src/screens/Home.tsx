@@ -17,7 +17,7 @@ interface Props {
   onPickTopic: (level: number) => void;
   onParentGate: () => void;
   onMoveItem: (id: string, x: number, y: number) => void;
-  onColouring: () => void;
+  onColoring: () => void;
   /** Equip a costume, or null to take it off. */
   onCostume: (id: string | null) => void;
 }
@@ -41,7 +41,7 @@ export function Home({
   onPickTopic,
   onParentGate,
   onMoveItem,
-  onColouring,
+  onColoring,
   onCostume,
 }: Props) {
   const gateCb = useRef(onParentGate);
@@ -100,29 +100,33 @@ export function Home({
         <Button variant="primary" class="home-play" onClick={onPlay}>
           Play
         </Button>
-        {costumes.length > 0 && (
-          <div class="wardrobe" role="group" aria-label="Costumes">
-            {costumes.map((c) => {
-              const on = progress.costume === c.id;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  class={on ? 'wardrobe-btn on' : 'wardrobe-btn'}
-                  aria-label={c.name}
-                  aria-pressed={on}
-                  onClick={() => onCostume(on ? null : c.id)}
-                >
-                  {c.emoji}
-                </button>
-              );
-            })}
+        {(costumes.length > 0 || hasPages) && (
+          <div class="home-extras">
+            {costumes.length > 0 && (
+              <div class="wardrobe" role="group" aria-label="Costumes">
+                {costumes.map((c) => {
+                  const on = progress.costume === c.id;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      class={on ? 'wardrobe-btn on' : 'wardrobe-btn'}
+                      aria-label={c.name}
+                      aria-pressed={on}
+                      onClick={() => onCostume(on ? null : c.id)}
+                    >
+                      {c.emoji}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {hasPages && (
+              <Button class="home-coloring" onClick={onColoring}>
+                Coloring
+              </Button>
+            )}
           </div>
-        )}
-        {hasPages && (
-          <Button class="home-colouring" onClick={onColouring}>
-            Colouring
-          </Button>
         )}
         {!audio.available && (
           <p class="home-novoice" dir="rtl" lang="he">

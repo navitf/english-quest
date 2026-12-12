@@ -1,5 +1,5 @@
 /**
- * Colouring-page line art from a Twemoji SVG, by plain string processing (pure; runs in node tests too).
+ * Coloring-page line art from a Twemoji SVG, by plain string processing (pure; runs in node tests too).
  * Every shape becomes a white region with a dark outline and a `data-i` index; fills are applied by index.
  */
 

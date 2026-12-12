@@ -74,6 +74,18 @@ describe('progress store', () => {
     expect(m.schema).toBe(1);
   });
 
+  it('migrate repairs a malformed art or costume', () => {
+    const bad = { ...defaultProgress(1), art: null, costume: 5 } as unknown as ReturnType<typeof defaultProgress>;
+    const m = migrate(bad, content);
+    expect(m.art).toEqual({});
+    expect(m.costume).toBeNull();
+    const arr = { ...defaultProgress(1), art: [1, 2], costume: 'bow' } as unknown as ReturnType<typeof defaultProgress>;
+    expect(migrate(arr, content).art).toEqual({});
+    expect(migrate(arr, content).costume).toBe('bow');
+    const ok = { ...defaultProgress(1), art: { 'page-cat': { '0': '#d62828' } } };
+    expect(migrate(ok, content).art).toEqual({ 'page-cat': { '0': '#d62828' } });
+  });
+
   it('defaults have empty art and no costume', () => {
     const d = defaultProgress(1);
     expect(d.art).toEqual({});

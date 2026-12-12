@@ -18,10 +18,17 @@ describe('prize catalog', () => {
   it('interleaves the three kinds in the brief order', () => {
     expect(PRIZES.map((p) => p.kind[0]).join('')).toBe('iipciipicipicipiicpiicpiicpiip');
     expect(PRIZES.filter((p) => p.kind === 'page').map((p) => (p.kind === 'page' ? p.wordId : ''))).toEqual([
-      'cat', 'flower', 'dog', 'house', 'rabbit', 'tree', 'fox', 'star',
+      'cat', 'flower', 'dog', 'house', 'rabbit', 'tree', 'fox', 'cow',
     ]);
     const anchors = PRIZES.flatMap((p) => (p.kind === 'costume' ? [p.anchor] : []));
     expect(anchors).toEqual(['head', 'head', 'eyes', 'neck', 'head', 'hand']);
+  });
+
+  it('ends with a many-region cow page at 300 stars', () => {
+    const last = PRIZES[PRIZES.length - 1];
+    expect(last.id).toBe('page-cow');
+    expect(last.costStars).toBe(300);
+    expect(prize('page-star')).toBeUndefined();
   });
 
   it('the rug is a visible brown square, not the green one', () => {

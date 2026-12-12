@@ -2,7 +2,7 @@ export type CostumeAnchor = 'head' | 'neck' | 'eyes' | 'hand';
 
 export type Prize =
   | { kind: 'item'; id: string; name: string; emoji: string; costStars: number }
-  /** A colouring page made from a word's picture (`public/img/<file ?? wordId>.svg`). */
+  /** A coloring page made from a word's picture (`public/img/<file ?? wordId>.svg`). */
   | { kind: 'page'; id: string; name: string; wordId: string; file?: string; costStars: number }
   | { kind: 'costume'; id: string; name: string; emoji: string; costStars: number; anchor: CostumeAnchor };
 
@@ -62,7 +62,7 @@ const ENTRIES: Entry[] = [
   page('fox', 'Fox', 'companion-fox'),
   item('rocket', 'Rocket', '🚀'),
   item('trophy', 'Trophy', '🏆'),
-  page('star', 'Star'),
+  page('cow', 'Cow'),
 ];
 
 export const PRIZES: Prize[] = ENTRIES.map((e, i) => ({ ...e, costStars: (i + 1) * 10 }) as Prize);
@@ -82,7 +82,7 @@ export const costumePrize = (id: string): CostumePrize | undefined => {
   return p?.kind === 'costume' ? p : undefined;
 };
 
-/** The SVG picture a colouring page is drawn from. */
+/** The SVG picture a coloring page is drawn from. */
 export const pageSrc = (p: PagePrize) => `${import.meta.env.BASE_URL}img/${p.file ?? p.wordId}.svg`;
 
 /** The first not-yet-unlocked prize the star total can afford, or null. */

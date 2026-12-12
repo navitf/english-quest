@@ -14,7 +14,7 @@ export interface Progress {
   room: Record<string, { x: number; y: number }>;
   playLog: Record<string, number>; // 'YYYY-MM-DD' -> ms played
   parentPin: string;
-  /** Colouring: page id -> (region data-i -> hex colour). */
+  /** Coloring: page id -> (region data-i -> hex colour). */
   art: Record<string, Record<string, string>>;
   /** The costume the companion wears (one at a time), or null. */
   costume: string | null;
@@ -46,8 +46,11 @@ export function migrate(p: Progress, content: Content): Progress {
   const maxLevel = Math.max(1, ...content.levels.map((l) => l.level));
   const merged: Progress = { ...defaultProgress(content.version), ...p };
   const level = Number.isFinite(merged.currentLevel) ? merged.currentLevel : 1;
+  const art = merged.art;
   return {
     ...merged,
+    art: art && typeof art === 'object' && !Array.isArray(art) ? art : {},
+    costume: typeof merged.costume === 'string' ? merged.costume : null,
     contentVersion: content.version,
     currentLevel: Math.min(maxLevel, Math.max(1, level)),
   };

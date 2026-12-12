@@ -50,7 +50,7 @@ describe('Home', () => {
         onPickTopic={() => {}}
         onParentGate={() => {}}
         onMoveItem={() => {}}
-        onColouring={() => {}}
+        onColoring={() => {}}
         onCostume={() => {}}
       />,
     );
@@ -70,7 +70,7 @@ describe('Home', () => {
     expect(html).toMatch(/<button[^>]*>Play<\/button>/);
   });
 
-  it('shows the Colouring button only once a colouring page is unlocked', () => {
+  it('shows the Coloring button only once a coloring page is unlocked', () => {
     const withPage = (unlocked: string[]) =>
       render(
         <Home
@@ -81,13 +81,13 @@ describe('Home', () => {
           onPickTopic={() => {}}
           onParentGate={() => {}}
           onMoveItem={() => {}}
-          onColouring={() => {}}
+          onColoring={() => {}}
           onCostume={() => {}}
         />,
       );
-    expect(home(true)).not.toContain('Colouring');
-    expect(withPage(['rug', 'lamp'])).not.toContain('Colouring');
-    expect(withPage(['rug', 'lamp', 'page-cat'])).toMatch(/<button[^>]*>Colouring<\/button>/);
+    expect(home(true)).not.toContain('Coloring');
+    expect(withPage(['rug', 'lamp'])).not.toContain('Coloring');
+    expect(withPage(['rug', 'lamp', 'page-cat'])).toMatch(/<button[^>]*>Coloring<\/button>/);
   });
 
   it('shows the wardrobe only once a costume is unlocked, with the equipped one pressed', () => {
@@ -101,7 +101,7 @@ describe('Home', () => {
           onPickTopic={() => {}}
           onParentGate={() => {}}
           onMoveItem={() => {}}
-          onColouring={() => {}}
+          onColoring={() => {}}
           onCostume={() => {}}
         />,
       );
@@ -149,9 +149,9 @@ describe('Reward', () => {
     expect(html).toContain('New!');
   });
 
-  it('announces a new colouring page with its picture', () => {
+  it('announces a new coloring page with its picture', () => {
     const html = reward('page-cat', false);
-    expect(html).toContain('New colouring page!');
+    expect(html).toContain('New coloring page!');
     expect(html).toContain('img/cat.svg');
     expect(html).not.toContain('New costume!');
   });
@@ -161,7 +161,7 @@ describe('Reward', () => {
     expect(html).toContain('New costume!');
     expect(html).toContain('🕶️');
     expect(html).toContain('Sunglasses');
-    expect(html).not.toContain('New colouring page!');
+    expect(html).not.toContain('New coloring page!');
   });
 
   it('shows Topic complete! only when leveledUp', () => {
@@ -222,6 +222,26 @@ describe('Room costume', () => {
   });
 });
 
+describe('Coloring with an unknown page', () => {
+  it('does not fetch and offers Back with a short message', () => {
+    const calls: unknown[] = [];
+    const orig = globalThis.fetch;
+    globalThis.fetch = ((...a: unknown[]) => {
+      calls.push(a);
+      return Promise.reject(new Error('no'));
+    }) as typeof fetch;
+    try {
+      const html = render(<Coloring pageId="nope" fills={{}} onDone={() => {}} onBack={() => {}} />);
+      expect(html).toMatch(/<button[^>]*>Back<\/button>/);
+      expect(html).toContain('This page is not here.');
+      expect(html).not.toContain('swatch');
+    } finally {
+      globalThis.fetch = orig;
+    }
+    expect(calls).toHaveLength(0);
+  });
+});
+
 describe('Gallery', () => {
   it('shows only unlocked pages, with a Back button', () => {
     const p = { ...defaultProgress(1), unlocked: ['rug', 'page-cat', 'page-dog'] };
@@ -231,6 +251,7 @@ describe('Gallery', () => {
     expect(html).toContain('aria-label="Dog"');
     expect(html).not.toContain('aria-label="Flower"');
     expect(html).toMatch(/<button[^>]*>Back<\/button>/);
+    expect(html).toContain('My coloring pages');
     expect(html).not.toMatch(/[\u0590-\u05FF]/);
   });
 });
@@ -243,6 +264,7 @@ describe('Coloring', () => {
       expect(html).toContain(c);
     expect(html).toMatch(/<button[^>]*>Done<\/button>/);
     expect(html).toMatch(/<button[^>]*>Clear<\/button>/);
+    expect(html).toMatch(/<button[^>]*>Back<\/button>/);
     expect(html).not.toMatch(/[\u0590-\u05FF]/);
   });
 });

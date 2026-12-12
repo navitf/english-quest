@@ -15,13 +15,15 @@ export const PALETTE: string[] = rawContent.levels
 interface Props {
   pageId: string;
   fills: Record<string, string>;
+  /** Saves the fills and leaves (Done and Back both use it, so work is never lost). */
   onDone: (fills: Record<string, string>) => void;
+  /** Leaves without saving; only offered when there is nothing to save (load error). */
   onBack: () => void;
 }
 
 export function Coloring({ pageId, fills: saved, onDone, onBack }: Props) {
   const page = pagePrize(pageId);
-  const [state, retry] = useLineArt(page ? pageSrc(page) : '');
+  const [state, retry] = useLineArt(page ? pageSrc(page) : null);
   const [fills, setFills] = useState<Record<string, string>>(saved);
   const [colour, setColour] = useState(PALETTE[0]);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -29,7 +31,7 @@ export function Coloring({ pageId, fills: saved, onDone, onBack }: Props) {
   if (!page || state.status === 'error') {
     return (
       <div class="coloring coloring-error">
-        <p class="coloring-msg">Oops! The picture did not load.</p>
+        <p class="coloring-msg">{page ? 'Oops! The picture did not load.' : 'This page is not here.'}</p>
         <div class="coloring-actions">
           {page && <Button onClick={retry}>Try again</Button>}
           <Button onClick={onBack}>Back</Button>
@@ -79,6 +81,9 @@ export function Coloring({ pageId, fills: saved, onDone, onBack }: Props) {
           ))}
         </div>
         <div class="coloring-actions">
+          <Button class="coloring-back" onClick={() => onDone(fills)}>
+            Back
+          </Button>
           <Button class={confirmClear ? 'coloring-clear confirm' : 'coloring-clear'} onClick={clear}>
             {confirmClear ? 'Clear all?' : 'Clear'}
           </Button>

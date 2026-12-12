@@ -44,10 +44,10 @@ describe('toLineArt', () => {
     expect(out.trim().endsWith('</svg>')).toBe(true);
   });
 
-  it('turns every colouring page picture into at least one region', () => {
+  it('turns every coloring page picture into at least five regions', () => {
     for (const p of PRIZES.filter((x): x is PagePrize => x.kind === 'page')) {
       const svg = readFileSync(`public/img/${p.file ?? p.wordId}.svg`, 'utf8');
-      expect(regionCount(toLineArt(svg)), p.id).toBeGreaterThanOrEqual(1);
+      expect(regionCount(toLineArt(svg)), p.id).toBeGreaterThanOrEqual(5);
     }
   });
 });

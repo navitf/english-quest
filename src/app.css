@@ -280,6 +280,7 @@ button {
   flex: 0 0 60%;
   display: flex;
   background: #d9efd3;
+  min-width: 0;
 }
 
 .home-companion {
@@ -291,11 +292,14 @@ button {
 
 .home-side {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 24px;
+  justify-content: safe center;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  gap: 16px;
   padding: 16px;
   box-sizing: border-box;
 }
@@ -338,7 +342,7 @@ button {
 .topic {
   position: relative;
   min-width: 120px;
-  min-height: 96px;
+  min-height: 84px;
   padding: 8px 12px 14px;
   border: 3px solid #bfd3b8;
   border-radius: 18px;
@@ -1005,7 +1009,7 @@ span.slot-filled {
 .settings-msg { font-weight: 700; }
 .parent-credit { margin-top: 32px; font-size: 14px; color: #5a655a; }
 
-/* Colouring */
+/* Coloring */
 .line-art {
   display: flex;
   align-items: center;
@@ -1020,7 +1024,7 @@ span.slot-filled {
   height: 100%;
 }
 
-.home-colouring {
+.home-coloring {
   min-width: 220px;
 }
 
@@ -1216,7 +1220,6 @@ span.slot-filled {
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
-  max-width: 360px;
 }
 
 .wardrobe-btn {
