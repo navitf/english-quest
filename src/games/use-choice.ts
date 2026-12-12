@@ -62,3 +62,17 @@ export function useSpeakOnMount(speak: (t: string) => void, text: string) {
     s.current(text);
   }, [text]);
 }
+
+/** setTimeout that is cleared automatically when the component unmounts. */
+export function useTimeouts() {
+  const ids = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(
+    () => () => {
+      for (const id of ids.current) clearTimeout(id);
+    },
+    [],
+  );
+  return (fn: () => void, ms: number) => {
+    ids.current.push(setTimeout(fn, ms));
+  };
+}

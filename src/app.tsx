@@ -5,6 +5,8 @@ import type { Content } from './content/schema';
 import { seeded } from './engine/rng';
 import type { Slot } from './engine/scheduler';
 import { buildTask } from './engine/task-builder';
+import { BalloonHangman } from './games/BalloonHangman';
+import { BuildSentence } from './games/BuildSentence';
 import { HearAndTap } from './games/HearAndTap';
 import { PictureMatch } from './games/PictureMatch';
 import { WordMatch } from './games/WordMatch';
@@ -23,7 +25,7 @@ function makeAudio(): Promise<AudioProvider> {
   return createTtsAudio(window.speechSynthesis).catch(() => nullAudio);
 }
 
-/** Dev-only: `?game=picture-match|word-match|hear-and-tap[&item=cat][&mode=0|1|2]` renders one game. */
+/** Dev-only: `?game=picture-match|word-match|hear-and-tap|build-sentence|balloon-hangman[&item=…][&mode=0|1|2]` renders one game. */
 const DEV_GAME = import.meta.env.DEV && typeof location !== 'undefined' ? new URLSearchParams(location.search).get('game') : null;
 
 function DevGame({ game }: { game: string }) {
@@ -35,7 +37,9 @@ function DevGame({ game }: { game: string }) {
   }, []);
 
   const mode = Number(params.get('mode') ?? seed % 3) as Slot['mode'];
-  const slot: Slot = { itemId: params.get('item') ?? 'cat', kind: 'word', mode, game: game as Slot['game'], introduce: false };
+  const kind: Slot['kind'] = game === 'build-sentence' ? 'pattern' : game === 'balloon-hangman' ? 'spelling' : 'word';
+  const defaultItem = kind === 'pattern' ? 'p1-it-is-a' : kind === 'spelling' ? 'spell:cat' : 'cat';
+  const slot: Slot = { itemId: params.get('item') ?? defaultItem, kind, mode, game: game as Slot['game'], introduce: false };
   const seen = new Set(content.levels[0].words.map((w) => w.id));
   const task = buildTask(slot, content, seen, seeded(seed));
   const props = {
@@ -57,8 +61,10 @@ function DevGame({ game }: { game: string }) {
       return <WordMatch key={seed} {...props} task={task} />;
     case 'hear-and-tap':
       return <HearAndTap key={seed} {...props} task={task} />;
-    default:
-      return <div>no dev view for {task.game}</div>;
+    case 'build-sentence':
+      return <BuildSentence key={seed} {...props} task={task} />;
+    case 'balloon-hangman':
+      return <BalloonHangman key={seed} {...props} task={task} />;
   }
 }
 

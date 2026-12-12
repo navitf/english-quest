@@ -5,6 +5,8 @@ import type { Content } from '../content/schema';
 import { seeded } from '../engine/rng';
 import type { Slot } from '../engine/scheduler';
 import { buildTask } from '../engine/task-builder';
+import { BalloonHangman, type BalloonHangmanTask } from './BalloonHangman';
+import { BuildSentence, type BuildSentenceTask } from './BuildSentence';
 import { HearAndTap, type HearAndTapTask } from './HearAndTap';
 import { PictureMatch, type PictureMatchTask } from './PictureMatch';
 import { WordMatch, type WordMatchTask } from './WordMatch';
@@ -69,5 +71,35 @@ describe('HearAndTap', () => {
       expect(html).toContain('class="scene"');
       for (const a of alts(html)) expect(a).toBe('');
     }
+  });
+});
+
+describe('BuildSentence', () => {
+  it('renders the tray tiles, empty slots, picture and a disabled Check', () => {
+    for (const itemId of ['p1-it-is-a', 'p2-the-noun-is-color', 'p3-i-have-i-like']) {
+      const t = task({ game: 'build-sentence', kind: 'pattern', itemId }) as BuildSentenceTask;
+      const html = render(<BuildSentence {...base} task={t} />);
+      expect(count(html, /class="tile tile-tray/g)).toBe(t.tiles.length);
+      expect(count(html, /class="slot slot-empty/g)).toBe(t.sentence.en.length);
+      expect(html).toMatch(/<button[^>]*class="btn btn-primary check"[^>]*disabled/);
+      expect(html).toContain('aria-label="hint"');
+      for (const a of alts(html)) expect(a).toBe('');
+      expect(html).not.toContain(t.he);
+    }
+  });
+});
+
+describe('BalloonHangman', () => {
+  it('renders masked tiles, a balloon svg, 26 keys and no "Game over"', () => {
+    const t = task({ game: 'balloon-hangman', kind: 'spelling', itemId: 'spell:rabbit' }) as BalloonHangmanTask;
+    const html = render(<BalloonHangman {...base} task={t} />);
+    const tiles = [...html.matchAll(/<span class="letter[^"]*">([^<]*)<\/span>/g)];
+    expect(tiles).toHaveLength(t.word.en.length);
+    for (const m of tiles) expect(m[1]).toBe('');
+    expect(html).toContain('<svg');
+    expect(count(html, /class="kbd-key"/g)).toBe(26);
+    expect(html).not.toMatch(/game over/i);
+    for (const a of alts(html)) expect(a).toBe('');
+    expect(html).not.toContain(t.he);
   });
 });
