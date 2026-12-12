@@ -3,6 +3,11 @@ import { BuildSentence } from './BuildSentence';
 import { Feed } from './Feed';
 import { HearAndTap } from './HearAndTap';
 import { Memory } from './MemoryPairs';
+import { Detective } from './Detective';
+import { Parrot } from './Parrot';
+import { Planner } from './Planner';
+import { Potion } from './Potion';
+import { Stones } from './Stones';
 import { PictureMatch } from './PictureMatch';
 import { SentencePick } from './SentencePick';
 import type { GameProps } from './types';
@@ -33,5 +38,15 @@ export function GameView({ task, ...props }: GameProps) {
       return <Memory {...props} task={task} />;
     case 'type-word':
       return <TypeWord {...props} task={task} />;
+    case 'parrot':
+      return <Parrot {...props} task={task} />;
+    case 'potion':
+      return <Potion {...props} task={task} />;
+    case 'detective':
+      return <Detective {...props} task={task} />;
+    case 'stones':
+      return <Stones {...props} task={task} />;
+    case 'planner':
+      return <Planner {...props} task={task} />;
   }
 }

@@ -1636,3 +1636,375 @@ span.slot-filled {
   padding: 8px;
   box-shadow: 0 4px 0 #c5d3c0;
 }
+
+/* Simon the parrot */
+.parrot-bird {
+  font-size: 96px;
+  line-height: 1;
+  display: inline-block;
+}
+
+.parrot-bird.talking {
+  animation: parrot-talk 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes parrot-talk {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(6deg) scale(1.05);
+  }
+}
+
+.parrot-pictures {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(120px, 170px));
+  gap: 18px;
+  align-content: center;
+  justify-content: center;
+  transition: opacity 0.3s;
+}
+
+.parrot-pictures.waiting {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.parrot-pic {
+  position: relative;
+  min-width: 120px;
+  min-height: 130px;
+  border: 4px solid transparent;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 6px 0 #c5d3c0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+}
+
+.order-badge {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #2a9d8f;
+  color: #fff;
+  font-family: Fredoka, Nunito, system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 0 #1d6f65;
+}
+
+/* Potion mixing */
+.cauldron {
+  font-size: 80px;
+  line-height: 1;
+  display: inline-block;
+}
+
+.cauldron.bubbling {
+  animation: cauldron-bubble 0.4s ease-in-out 3 alternate;
+  filter: drop-shadow(0 0 18px #7ddc8a);
+}
+
+@keyframes cauldron-bubble {
+  to {
+    transform: translateY(-8px) scale(1.08);
+  }
+}
+
+.cauldron.fizzle {
+  filter: grayscale(1) opacity(0.6);
+  animation: shake 0.4s ease-in-out;
+}
+
+.potion-row {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 16px;
+}
+
+.potion-label {
+  font-family: Nunito, system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 32px;
+  color: #3d4a40;
+}
+
+.shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 8px 14px;
+  border-radius: 20px;
+  background: #e3ecdf;
+  border-bottom: 8px solid #b08a5a;
+}
+
+.bottle {
+  min-width: 84px;
+  min-height: 84px;
+  border: 4px solid transparent;
+  border-radius: 20px 20px 28px 28px;
+  background: #fff;
+  box-shadow: 0 5px 0 #c5d3c0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  transition:
+    opacity 0.25s,
+    transform 0.25s,
+    border-color 0.25s;
+}
+
+.bottle.picked {
+  border-color: #2a9d8f;
+  transform: translateY(-4px);
+}
+
+.bottle.picked.glow,
+.bottle.glow {
+  border-color: #f6c343;
+}
+
+/* Detective */
+.magnifier {
+  font-size: 64px;
+  line-height: 1;
+  display: inline-block;
+}
+
+.suspects {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(140px, 190px));
+  gap: 18px;
+  align-content: center;
+  justify-content: center;
+}
+
+.suspect {
+  min-width: 140px;
+  min-height: 140px;
+  border: 4px solid transparent;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 6px 0 #c5d3c0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  transition:
+    opacity 0.25s,
+    transform 0.25s,
+    border-color 0.25s;
+}
+
+/* Story stepping stones */
+.story-pics {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.story-pic {
+  position: relative;
+  display: inline-flex;
+  padding: 8px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 5px 0 #c5d3c0;
+}
+
+.story-num {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #2a9d8f;
+  color: #fff;
+  font-family: Fredoka, Nunito, system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.river {
+  position: relative;
+  width: 100%;
+  max-width: 1100px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 18px 16px 18px 96px;
+  border-radius: 32px;
+  background: linear-gradient(180deg, #9fd8f0, #5fb4dc);
+}
+
+.river.splash {
+  animation: shake 0.4s ease-in-out;
+}
+
+.stones-companion {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  width: 72px;
+  height: 72px;
+  transform: translateY(-50%);
+}
+
+.stones-companion.hop {
+  animation: stones-hop 0.9s ease-in-out forwards;
+}
+
+@keyframes stones-hop {
+  0% {
+    left: 12px;
+  }
+  25% {
+    transform: translateY(-90%);
+  }
+  50% {
+    transform: translateY(-50%);
+  }
+  75% {
+    transform: translateY(-90%);
+  }
+  100% {
+    left: calc(100% - 84px);
+    transform: translateY(-50%);
+  }
+}
+
+.stone {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 88px;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border: 4px solid transparent;
+  border-radius: 40px / 32px;
+  font-family: Nunito, system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(18px, 2.2vw, 24px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.stone-empty {
+  background: #8e9aa0;
+  box-shadow: inset 0 -6px 0 #6f7b81;
+}
+
+.stone-filled {
+  background: #fff;
+  box-shadow: 0 5px 0 #c5d3c0;
+}
+
+.story-tray {
+  flex-direction: column;
+  align-items: center;
+}
+
+.tile.story-tile {
+  min-height: 64px;
+  font-size: clamp(22px, 2.6vw, 30px);
+  white-space: normal;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .river {
+    flex-direction: column;
+    padding: 96px 16px 18px;
+  }
+  .stones-companion {
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .stone {
+    width: 100%;
+  }
+}
+
+/* Day planner */
+.planner-week {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.planner-day {
+  position: relative;
+  min-width: 112px;
+  min-height: 112px;
+  border: 4px solid transparent;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 5px 0 #c5d3c0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  transition:
+    opacity 0.25s,
+    transform 0.25s,
+    border-color 0.25s;
+}
+
+.planner-day.dim {
+  animation: shake 0.4s ease-in-out;
+}
+
+.planner-on-card {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  border-radius: 50%;
+  background: #fff;
+  padding: 4px;
+  box-shadow: 0 2px 6px #0004;
+  animation: slot-in 0.4s ease-out;
+}
+
+.planner-verb {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.3s;
+}
+
+.planner-verb.jumped {
+  opacity: 0.3;
+}

@@ -46,7 +46,7 @@ function useAudioChanges(audio: AudioProvider) {
   useEffect(() => audio.onChange?.(() => setTick((t) => t + 1)), [audio]);
 }
 
-/** Dev-only: `?game=picture-match|word-match|hear-and-tap|build-sentence|sentence-pick|balloon-hangman|unscramble|feed|memory|type-word[&item=…][&mode=0|1|2][&companion=cat|dog|bunny|fox]` renders one game. */
+/** Dev-only: `?game=picture-match|word-match|hear-and-tap|build-sentence|sentence-pick|balloon-hangman|unscramble|feed|memory|type-word|parrot|potion|detective|stones|planner[&item=…][&mode=0|1|2][&companion=cat|dog|bunny|fox]` renders one game. */
 const DEV_GAME = import.meta.env.DEV && typeof location !== 'undefined' ? new URLSearchParams(location.search).get('game') : null;
 
 function DevGame({ game }: { game: string }) {
@@ -60,12 +60,20 @@ function DevGame({ game }: { game: string }) {
 
   const mode = Number(params.get('mode') ?? seed % 3) as Slot['mode'];
   const kind: Slot['kind'] =
-    game === 'build-sentence' || game === 'sentence-pick'
+    game === 'build-sentence' || game === 'sentence-pick' || game === 'potion' || game === 'detective' || game === 'stones'
       ? 'pattern'
       : game === 'balloon-hangman' || game === 'unscramble' || game === 'type-word'
         ? 'spelling'
         : 'word';
-  const defaultItem = kind === 'pattern' ? 'p1-it-is-a' : kind === 'spelling' ? 'spell:cat' : game === 'memory' ? 'dog' : game === 'feed' ? 'apple' : 'cat';
+  const DEFAULT_ITEM: Record<string, string> = {
+    memory: 'dog',
+    feed: 'apple',
+    potion: 'p5-can',
+    detective: 'p6-is-ing',
+    stones: 'p7-yesterday',
+    planner: 'monday',
+  };
+  const defaultItem = DEFAULT_ITEM[game] ?? (kind === 'pattern' ? 'p1-it-is-a' : kind === 'spelling' ? 'spell:cat' : 'cat');
   const slot: Slot = { itemId: params.get('item') ?? defaultItem, kind, mode, game: game as Slot['game'], introduce: false };
   const seen = new Set(content.levels[0].words.map((w) => w.id));
   const task = buildTask(slot, content, seen, seeded(seed), audio.available);

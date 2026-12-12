@@ -15,6 +15,11 @@ import { PictureMatch, type PictureMatchTask } from './PictureMatch';
 import { SentencePick, type SentencePickTask } from './SentencePick';
 import { Unscramble, type UnscrambleTask } from './Unscramble';
 import { WordMatch, type WordMatchTask } from './WordMatch';
+import { Parrot, type ParrotTask } from './Parrot';
+import { Potion, type PotionTask } from './Potion';
+import { Detective, type DetectiveTask } from './Detective';
+import { Stones, type StonesTask } from './Stones';
+import { Planner, type PlannerTask } from './Planner';
 import type { Task } from './types';
 
 const c = content as unknown as Content;
@@ -230,3 +235,106 @@ describe('TypeWord', () => {
   });
 });
 
+
+describe('Parrot', () => {
+  it('renders the parrot, an N-word sequence nowhere in text, and 6 picture buttons (waiting while the parrot talks)', () => {
+    for (const mode of [0, 1, 2] as const) {
+      for (const itemId of ['cat', 'red', 'monday']) {
+        const t = task({ game: 'parrot', itemId, mode }) as ParrotTask;
+        const html = render(<Parrot {...base} task={t} />);
+        expect(html).toContain('🦜');
+        expect(count(html, /class="parrot-pic[" ]/g)).toBe(6);
+        expect(html).toContain('parrot-pictures waiting');
+        for (const x of t.sequence) expect(html).not.toContain(`>${x.en}<`);
+        expect(html).toContain('aria-label="hint"');
+        expect(html).not.toContain(t.he);
+        expect(html).not.toMatch(/game over/i);
+        for (const a of alts(html)) expect(a).toBe('');
+      }
+    }
+  });
+});
+
+describe('Potion', () => {
+  it('renders a cauldron, one shelf of 3 bottles per slot and the literal labels; the sentence only in mode 0', () => {
+    for (const itemId of ['p2-the-noun-is-color', 'p6-is-ing', 'p9-adj-subj-ing-place']) {
+      for (const mode of [0, 1, 2] as const) {
+        const t = task({ game: 'potion', kind: 'pattern', itemId, mode }) as PotionTask;
+        const html = render(<Potion {...base} task={t} />);
+        expect(html).toContain('class="cauldron');
+        expect(count(html, /class="shelf"/g)).toBe(t.shelves.length);
+        expect(count(html, /class="bottle/g)).toBe(t.shelves.length * 3);
+        for (const p of t.parts) if ('label' in p) expect(html).toContain(`>${p.label}<`);
+        if (mode === 0) expect(html).toContain(`>${t.sentence.text}<`);
+        else expect(html).not.toContain(t.sentence.text);
+        expect(html).toContain('aria-label="listen"');
+        expect(html).toContain('aria-label="hint"');
+        expect(html).not.toContain(t.he);
+        expect(html).not.toMatch(/game over/i);
+        for (const a of alts(html)) expect(a).toBe('');
+      }
+    }
+  });
+});
+
+describe('Detective', () => {
+  it('renders 6 suspects with badges; the sentence only in mode 0', () => {
+    for (const itemId of ['p5-can', 'p6-is-ing', 'p9-yesterday-place']) {
+      for (const mode of [0, 1, 2] as const) {
+        const t = task({ game: 'detective', kind: 'pattern', itemId, mode }) as DetectiveTask;
+        const html = render(<Detective {...base} task={t} />);
+        expect(count(html, /class="suspect[" ]/g)).toBe(6);
+        expect(count(html, /class="cue-badge"/g)).toBe(t.suspects.reduce((n, x) => n + (x.cue.badges?.length ?? 0), 0));
+        if (mode === 0) expect(html).toContain(`>${t.sentence.text}<`);
+        else expect(html).not.toContain(t.sentence.text);
+        expect(html).toContain('🔍');
+        expect(html).toContain('aria-label="listen"');
+        expect(html).toContain('aria-label="hint"');
+        expect(html).not.toContain(t.he);
+        expect(html).not.toMatch(/game over/i);
+        for (const a of alts(html)) expect(a).toBe('');
+      }
+    }
+  });
+});
+
+describe('Stones', () => {
+  it('renders 3 story pictures, 3 empty stones, 3 sentence tiles and the companion', () => {
+    for (const itemId of ['p7-yesterday', 'p9-yesterday-place']) {
+      const t = task({ game: 'stones', kind: 'pattern', itemId, mode: 1 }) as StonesTask;
+      const html = render(<Stones {...base} task={t} companionKind="fox" />);
+      expect(count(html, /class="story-pic"/g)).toBe(3);
+      expect(count(html, /class="stone stone-empty/g)).toBe(3);
+      expect(count(html, /class="tile tile-tray story-tile"/g)).toBe(3);
+      for (const x of t.tiles) expect(html).toContain(`>${x}<`);
+      expect(html).toContain('companion-fox.svg');
+      expect(html).toContain('class="river"');
+      expect(html).toContain('aria-label="hint"');
+      expect(html).not.toContain(t.he);
+      expect(html).not.toMatch(/game over/i);
+      for (const a of alts(html)) expect(a).toBe('');
+    }
+  });
+});
+
+describe('Planner', () => {
+  it('renders 7 calendar cards and the verb picture; the sentence only in mode 0', () => {
+    for (const itemId of ['monday', 'saturday']) {
+      for (const mode of [0, 1, 2] as const) {
+        const t = task({ game: 'planner', itemId, mode }) as PlannerTask;
+        const html = render(<Planner {...base} task={t} />);
+        expect(count(html, /class="planner-day/g)).toBe(7);
+        expect(count(html, /class="cal-card"/g)).toBe(7);
+        expect(html).toContain('class="planner-verb');
+        if (mode === 0) expect(html).toContain(`>${t.sentence.text}<`);
+        else expect(html).not.toContain(t.sentence.text);
+        expect(html).not.toContain(`>${t.word.en}<`);
+        expect(html).toContain('aria-label="listen"');
+        expect(html).toContain('aria-label="hint"');
+        expect(html).not.toContain(t.he);
+        expect(html).not.toMatch(/game over/i);
+        for (const a of alts(html)) expect(a).toBe('');
+      }
+    }
+  });
+});
