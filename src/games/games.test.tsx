@@ -9,6 +9,7 @@ import { BalloonHangman, type BalloonHangmanTask } from './BalloonHangman';
 import { BuildSentence, type BuildSentenceTask } from './BuildSentence';
 import { HearAndTap, type HearAndTapTask } from './HearAndTap';
 import { PictureMatch, type PictureMatchTask } from './PictureMatch';
+import { Unscramble, type UnscrambleTask } from './Unscramble';
 import { WordMatch, type WordMatchTask } from './WordMatch';
 import type { Task } from './types';
 
@@ -101,5 +102,28 @@ describe('BalloonHangman', () => {
     expect(html).not.toMatch(/game over/i);
     for (const a of alts(html)) expect(a).toBe('');
     expect(html).not.toContain(t.he);
+  });
+});
+
+describe('Unscramble', () => {
+  it('renders one bag tile and one empty slot per letter, no visible answer and no "Game over"', () => {
+    for (const itemId of ['spell:cat', 'spell:rabbit', 'spell:run']) {
+      const t = task({ game: 'unscramble', kind: 'spelling', itemId }) as UnscrambleTask;
+      const html = render(<Unscramble {...base} task={t} />);
+      expect(html).toContain('class="bag"');
+      const tiles = [...html.matchAll(/class="tile bag-tile"[^>]*>([^<]*)</g)].map((m) => m[1]);
+      expect(tiles).toHaveLength(t.word.en.length);
+      expect(tiles).toEqual(t.letters);
+      const slots = [...html.matchAll(/class="slot slot-empty"[^>]*>([^<]*)</g)];
+      expect(slots).toHaveLength(t.word.en.length);
+      for (const m of slots) expect(m[1]).toBe('');
+      expect(html).not.toContain(`>${t.word.en}<`);
+      expect(html).not.toMatch(/game over/i);
+      expect(html).not.toMatch(/class="btn btn-primary check"/);
+      expect(html).toContain('aria-label="hint"');
+      expect(alts(html).length).toBeGreaterThan(0);
+      for (const a of alts(html)) expect(a).toBe('');
+      expect(html).not.toContain(t.he);
+    }
   });
 });

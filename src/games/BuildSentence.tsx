@@ -3,6 +3,7 @@ import { HintButton } from '../ui/HintButton';
 import { ImageCue } from '../ui/ImageCue';
 import { defaultSrc } from '../ui/image-src';
 import { RESULT_DELAY_MS } from './feedback';
+import { isCorrect, isFull, placeTile, rightAt as rightIn, unplaceTile, type Slots } from './tile-order';
 import type { GameProps, Task } from './types';
 import { useSpeakOnMount, useTimeouts } from './use-choice';
 
@@ -21,24 +22,20 @@ export function BuildSentence({ task, onResult, speak, onLookup }: BuildSentence
   const later = useTimeouts();
   const answer = task.sentence.en;
   // slots[i] = index into task.tiles, or null when empty.
-  const [slots, setSlots] = useState<(number | null)[]>(() => answer.map(() => null));
+  const [slots, setSlots] = useState<Slots>(() => answer.map(() => null));
   const [phase, setPhase] = useState<Phase>('build');
   const done = useRef(false);
 
   const placed = new Set(slots.filter((s): s is number => s !== null));
-  const full = slots.every((s) => s !== null);
+  const full = isFull(slots);
   const text = (slot: number | null) => (slot === null ? '' : task.tiles[slot]);
-  const rightAt = (i: number) => text(slots[i]) === answer[i];
+  const rightAt = (i: number) => rightIn(slots, answer, task.tiles, i);
 
   const place = (tile: number) => {
-    if (phase !== 'build') return;
-    const i = slots.indexOf(null);
-    if (i < 0) return;
-    setSlots(slots.map((s, j) => (j === i ? tile : s)));
+    if (phase === 'build') setSlots(placeTile(slots, tile));
   };
   const unplace = (i: number) => {
-    if (phase !== 'build') return;
-    setSlots(slots.map((s, j) => (j === i ? null : s)));
+    if (phase === 'build') setSlots(unplaceTile(slots, i));
   };
   const finish = (r: 'correct' | 'wrong') => {
     if (done.current) return;
@@ -48,7 +45,7 @@ export function BuildSentence({ task, onResult, speak, onLookup }: BuildSentence
 
   const check = () => {
     if (phase !== 'build' || !full) return;
-    if (answer.every((_, i) => rightAt(i))) {
+    if (isCorrect(slots, answer, task.tiles)) {
       setPhase('correct');
       speak(task.speak);
       later(() => finish('correct'), RESULT_DELAY_MS);

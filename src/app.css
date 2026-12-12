@@ -651,6 +651,40 @@ span.slot-filled {
   font-size: 32px;
 }
 
+/* Letters in a bag (unscramble) */
+.unscramble-slots {
+  gap: 10px;
+}
+
+.unscramble-slots .slot,
+.bag-tile {
+  min-width: 64px;
+  min-height: 72px;
+  padding: 0 12px;
+  font-family: Fredoka, Nunito, system-ui, sans-serif;
+  font-weight: 600;
+  font-size: clamp(40px, 4.5vw, 52px);
+  text-transform: lowercase;
+}
+
+.bag {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 14px;
+  min-height: 120px;
+  padding: 24px 28px 36px;
+  border: 3px solid #d9c6a0;
+  border-radius: 24px 24px 48px 48px;
+  background: #f3e6cf;
+}
+
+.bag-tile {
+  box-shadow: 0 5px 0 #d9c6a0;
+}
+
 /* Balloon hangman */
 .balloon-hangman .game-prompt {
   min-height: 0;

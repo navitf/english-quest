@@ -308,6 +308,7 @@ code; default 1234, changeable). Shows, in Hebrew:
    starts playing.
 2. **Slice 2**: levels 4–7, remaining vocabulary and spelling games, race,
    colouring pages, Wizard School world.
+   - Delivered 2026-12-12: Unscramble ("letters in a bag", tap-to-place) beside balloon hangman.
 3. **Slice 3**: levels 8–12, story tiles, potion mixing, Demigod Camp,
    export/import, polish.
 

@@ -3,6 +3,7 @@ import { BuildSentence } from './BuildSentence';
 import { HearAndTap } from './HearAndTap';
 import { PictureMatch } from './PictureMatch';
 import type { GameProps } from './types';
+import { Unscramble } from './Unscramble';
 import { WordMatch } from './WordMatch';
 
 /** Renders the game component for `task`. The caller must key this per task. */
@@ -18,5 +19,7 @@ export function GameView({ task, ...props }: GameProps) {
       return <BuildSentence {...props} task={task} />;
     case 'balloon-hangman':
       return <BalloonHangman {...props} task={task} />;
+    case 'unscramble':
+      return <Unscramble {...props} task={task} />;
   }
 }

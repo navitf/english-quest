@@ -33,7 +33,7 @@ function useAudioChanges(audio: AudioProvider) {
   useEffect(() => audio.onChange?.(() => setTick((t) => t + 1)), [audio]);
 }
 
-/** Dev-only: `?game=picture-match|word-match|hear-and-tap|build-sentence|balloon-hangman[&item=…][&mode=0|1|2]` renders one game. */
+/** Dev-only: `?game=picture-match|word-match|hear-and-tap|build-sentence|balloon-hangman|unscramble[&item=…][&mode=0|1|2]` renders one game. */
 const DEV_GAME = import.meta.env.DEV && typeof location !== 'undefined' ? new URLSearchParams(location.search).get('game') : null;
 
 function DevGame({ game }: { game: string }) {
@@ -46,7 +46,7 @@ function DevGame({ game }: { game: string }) {
   useAudioChanges(audio);
 
   const mode = Number(params.get('mode') ?? seed % 3) as Slot['mode'];
-  const kind: Slot['kind'] = game === 'build-sentence' ? 'pattern' : game === 'balloon-hangman' ? 'spelling' : 'word';
+  const kind: Slot['kind'] = game === 'build-sentence' ? 'pattern' : game === 'balloon-hangman' || game === 'unscramble' ? 'spelling' : 'word';
   const defaultItem = kind === 'pattern' ? 'p1-it-is-a' : kind === 'spelling' ? 'spell:cat' : 'cat';
   const slot: Slot = { itemId: params.get('item') ?? defaultItem, kind, mode, game: game as Slot['game'], introduce: false };
   const seen = new Set(content.levels[0].words.map((w) => w.id));
