@@ -7,7 +7,7 @@ export default defineConfig({
     preact(),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['icons/icon.svg', 'img/*.svg'],
+      includeAssets: ['icons/icon.svg', 'icons/icon-maskable.svg', 'img/*.svg'],
       manifest: {
         name: 'English Quest',
         short_name: 'English',
@@ -21,7 +21,7 @@ export default defineConfig({
         theme_color: '#2f8f5b',
         icons: [
           { src: 'icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
-          { src: 'icons/icon.svg', sizes: '512x512', type: 'image/svg+xml', purpose: 'maskable' },
+          { src: 'icons/icon-maskable.svg', sizes: '512x512', type: 'image/svg+xml', purpose: 'maskable' },
         ],
       },
       workbox: {
