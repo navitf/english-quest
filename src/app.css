@@ -1024,8 +1024,25 @@ span.slot-filled {
   height: 100%;
 }
 
+.home-extras {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+
 .home-coloring {
-  min-width: 220px;
+  min-height: 64px;
+  min-width: 0;
+  padding: 0 20px;
+}
+
+.gallery-title {
+  font-family: Fredoka, Nunito, system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 32px;
+  margin: 0 0 12px;
 }
 
 .coloring {
