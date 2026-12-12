@@ -4,38 +4,102 @@ import type { Content } from '../content/schema';
 import { finishRound } from '../screens/round-finish';
 import { defaultProgress, type Progress } from '../storage/progress-store';
 import { seeded } from './rng';
-import { advance, advanceIntro, isFinished, startRound } from './round-runner';
-import { composeRound, materializeItems } from './scheduler';
-import { applyResult } from './srs';
+import { advance, advanceIntro, dropLaterSlots, gradeOnceInRound, isFinished, startRound } from './round-runner';
+import { composeRound, materializeItems, type Slot } from './scheduler';
 import { buildTask } from './task-builder';
 import { isLevelComplete, levelItemIds } from './unlock';
 
 const content = rawContent as unknown as Content;
+const DAY = 86_400_000;
 
-/** Plays one full round answering everything correctly, the way Round.tsx does. */
-function playRound(p0: Progress, now: number): { p: Progress; touched: Set<string>; before: Progress } {
+/** What the simulated child does on a task slot. */
+type Answer = 'correct' | 'wrong' | 'hint-correct' | 'hint-wrong';
+type Policy = (slot: Slot, index: number) => Answer;
+const allCorrect: Policy = () => 'correct';
+
+interface Played {
+  p: Progress;
+  before: Progress;
+  slots: Slot[];
+  touched: Set<string>;
+  hinted: Set<string>;
+}
+
+/** Plays one full round the way Round.tsx does (grade-once, hint bookkeeping, re-queue). */
+function playRound(p0: Progress, now: number, policy: Policy = allCorrect): Played {
   const rnd = seeded(now);
   let p: Progress = { ...p0, items: materializeItems(p0, content) };
   const before = p;
   let st = startRound(composeRound(p, content, now, rnd, true));
+  let graded = new Set<string>();
+  const hinted = new Set<string>();
   const touched = new Set<string>();
+  const record = (id: string, r: 'correct' | 'wrong' | 'hint' | 'introduced') => {
+    const g = gradeOnceInRound(p.items[id], r, now, p.round, graded);
+    graded = g.graded;
+    p = { ...p, items: { ...p.items, [id]: g.state } };
+  };
   while (!isFinished(st)) {
     const slot = st.slots[st.index];
-    const state = p.items[slot.itemId];
     touched.add(slot.itemId);
     if (slot.introduce) {
-      p = { ...p, items: { ...p.items, [slot.itemId]: applyResult(state, 'introduced', now, p.round) } };
+      record(slot.itemId, 'introduced');
       st = advanceIntro(st);
       continue;
     }
     const seen = new Set(Object.values(p.items).filter((s) => s.seen).map((s) => s.id));
-    const task = buildTask(slot, content, seen, rnd);
+    const task = buildTask(slot, content, seen, rnd, true);
     expect(task.itemId).toBe(slot.itemId);
-    p = { ...p, items: { ...p.items, [slot.itemId]: applyResult(state, 'correct', now, p.round) } };
-    st = advance(st, 'correct');
+    const a = policy(slot, st.index);
+    if (a.startsWith('hint') && !hinted.has(slot.itemId)) {
+      hinted.add(slot.itemId);
+      record(slot.itemId, 'hint');
+      st = dropLaterSlots(st, slot.itemId);
+    }
+    const r = a.endsWith('wrong') ? 'wrong' : 'correct';
+    record(slot.itemId, r);
+    st = advance(st, r);
   }
-  return { p: finishRound(p, content, st.correct, 60_000, new Date(now)).progress, touched, before };
+  const p1 = finishRound(p, content, st.correct, 60_000, new Date(now)).progress;
+  return { p: p1, before, slots: st.slots, touched, hinted };
 }
+
+interface SimRound {
+  round: number;
+  level: number;
+  slots: Slot[];
+}
+
+/** `n` all-correct rounds, `perDay` per day, 3 hours apart. */
+function simulate(n: number, perDay = 3) {
+  const start = new Date(2026, 11, 12, 9).getTime();
+  let p = defaultProgress(content.version);
+  const rounds: SimRound[] = [];
+  const unlockedAt: Record<number, number> = {};
+  const introducedAt: Record<string, number> = {};
+  for (let r = 0; r < n; r++) {
+    const now = start + Math.floor(r / perDay) * DAY + (r % perDay) * 3 * 3_600_000;
+    const level = p.currentLevel;
+    const out = playRound(p, now);
+    p = out.p;
+    rounds.push({ round: r + 1, level, slots: out.slots });
+    for (const id of ['p1-it-is-a', 'p2-the-noun-is-color', 'p3-i-have-i-like'])
+      if (p.items[id]?.seen && introducedAt[id] === undefined) introducedAt[id] = r + 1;
+    if (p.currentLevel > level) unlockedAt[p.currentLevel] = r + 1;
+  }
+  return { p, rounds, unlockedAt, introducedAt };
+}
+
+const maxPerGame = (slots: Slot[]) => {
+  const m = new Map<string, number>();
+  for (const s of slots.filter((x) => !x.introduce)) m.set(s.game, (m.get(s.game) ?? 0) + 1);
+  return Math.max(0, ...m.values());
+};
+const maxPerItem = (slots: Slot[]) => {
+  const m = new Map<string, number>();
+  for (const s of slots) m.set(s.itemId, (m.get(s.itemId) ?? 0) + 1);
+  return Math.max(0, ...m.values());
+};
 
 describe('round flow (integration)', () => {
   const start = new Date(2026, 11, 12, 10).getTime();
@@ -43,9 +107,7 @@ describe('round flow (integration)', () => {
   it('one all-correct round: items seen, strengths up, level not complete', () => {
     const { p, touched, before } = playRound(defaultProgress(content.version), start);
     expect(touched.size).toBeGreaterThan(0);
-    for (const id of touched) {
-      expect(p.items[id].seen).toBe(true);
-    }
+    for (const id of touched) expect(p.items[id].seen).toBe(true);
     const tasked = [...touched].filter((id) => p.items[id].strength > before.items[id].strength);
     expect(tasked.length).toBeGreaterThan(0);
     expect(isLevelComplete(p, content, 1)).toBe(false);
@@ -54,18 +116,69 @@ describe('round flow (integration)', () => {
     expect(Object.values(p.playLog)).toEqual([60_000]);
   });
 
-  it('repeated all-correct rounds complete level 1 and unlock the rug', () => {
-    let p = defaultProgress(content.version);
-    const unlocks: string[] = [];
-    let rounds = 0;
-    for (let r = 0; r < 8; r++) {
-      p = playRound(p, start + r * 3_600_000).p;
-      rounds++;
-      unlocks.push(...p.unlocked.filter((u) => !unlocks.includes(u)));
-      if (p.currentLevel > 1) break;
+  it('C2: a fresh all-correct round leaves every new item weak, streak <= 1, due within a day', () => {
+    const { p, touched } = playRound(defaultProgress(content.version), start);
+    for (const id of touched) {
+      const s = p.items[id];
+      expect(s.strength, id).toBeLessThan(0.7);
+      expect(s.streak, id).toBeLessThanOrEqual(1);
+      expect(s.due, id).toBeLessThanOrEqual(start + DAY);
+      expect(s.mode, id).toBe(0);
     }
-    const solid = levelItemIds(content, 1).filter((id) => p.items[id].strength >= 0.7).length;
-    expect(isLevelComplete(p, content, 1), `after ${rounds} rounds solid=${solid}`).toBe(true);
-    expect(unlocks[0]).toBe('rug');
+  });
+
+  it('wrong answers: strength drops, item re-queued once, round stays <= 12 slots', () => {
+    const { p, slots, before } = playRound(defaultProgress(content.version), start, () => 'wrong');
+    expect(slots.length).toBeLessThanOrEqual(12);
+    for (const id of new Set(slots.map((s) => s.itemId))) {
+      expect(p.items[id].strength).toBeLessThan(before.items[id].strength);
+      expect(p.items[id].mode).toBe(0);
+      expect(p.items[id].streak).toBe(0);
+    }
+    // the missed items come back in the next round
+    const r2 = playRound(p, start + 3_600_000);
+    for (const id of new Set(slots.map((s) => s.itemId))) expect(r2.touched.has(id)).toBe(true);
+  });
+
+  it('hint: recorded once, later slots of the item dropped, deferred to the next round', () => {
+    // Warm up so the round has several seen items.
+    let p = defaultProgress(content.version);
+    for (let r = 0; r < 3; r++) p = playRound(p, start + r * 3_600_000).p;
+    let target: string | null = null;
+    const out = playRound(p, start + 4 * 3_600_000, (slot) => {
+      target ??= slot.itemId;
+      return slot.itemId === target ? 'hint-correct' : 'correct';
+    });
+    expect(target).not.toBeNull();
+    const id = target!;
+    expect(out.hinted.has(id)).toBe(true);
+    const idx = out.slots.findIndex((s) => s.itemId === id && !s.introduce);
+    expect(out.slots.slice(idx + 1).some((s) => s.itemId === id)).toBe(false);
+    expect(out.p.items[id].notBeforeRound).toBe(p.round + 1);
+    // excluded while still in the hinted round's number, eligible again from the next round
+    const same = composeRound({ ...out.p, round: p.round }, content, start, seeded(1), true);
+    expect(same.some((s) => s.itemId === id)).toBe(false);
+  });
+
+  it('40-round all-correct simulation: level 2 unlocks, patterns introduced first, rounds stay varied', () => {
+    const { p, rounds, unlockedAt, introducedAt } = simulate(40);
+    const worstGame = Math.max(...rounds.map((r) => maxPerGame(r.slots)));
+    const worstItem = Math.max(...rounds.map((r) => maxPerItem(r.slots)));
+    console.log(
+      `[sim] 40 rounds (3/day): L2 unlocked at round ${unlockedAt[2] ?? '-'}, L3 at ${unlockedAt[3] ?? '-'}; ` +
+        `introduced p1@${introducedAt['p1-it-is-a'] ?? '-'} p2@${introducedAt['p2-the-noun-is-color'] ?? '-'} ` +
+        `p3@${introducedAt['p3-i-have-i-like'] ?? '-'}; max same-game/round=${worstGame}, max same-item/round=${worstItem}; ` +
+        `final level ${p.currentLevel}`,
+    );
+    for (const r of rounds) {
+      expect(maxPerGame(r.slots), `round ${r.round}`).toBeLessThanOrEqual(3);
+      expect(maxPerItem(r.slots), `round ${r.round}`).toBeLessThanOrEqual(3);
+    }
+    expect(p.currentLevel).toBeGreaterThanOrEqual(2);
+    expect(introducedAt['p1-it-is-a']).toBeDefined();
+    expect(introducedAt['p1-it-is-a']).toBeLessThanOrEqual(unlockedAt[2]);
+    if (unlockedAt[3]) expect(introducedAt['p2-the-noun-is-color']).toBeLessThanOrEqual(unlockedAt[3]);
+    // every level-1 item was introduced before level 2 opened
+    for (const id of levelItemIds(content, 1)) expect(p.items[id].seen, id).toBe(true);
   });
 });

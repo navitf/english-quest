@@ -35,9 +35,20 @@ describe('unlock', () => {
     expect(isLevelComplete(withSolid(ids, 7), tenWordContent, 1)).toBe(false);
   });
 
-  it('missing state counts as not solid', () => {
-    const ids = levelItemIds(content, 1); // 11 ids: need 9
+  it('missing state counts as neither solid nor seen', () => {
+    const ids = levelItemIds(content, 1); // 11 ids: need 9 solid, all seen
     expect(isLevelComplete(withSolid(ids.slice(0, 8), 8), content, 1)).toBe(false);
-    expect(isLevelComplete(withSolid(ids.slice(0, 9), 9), content, 1)).toBe(true);
+    expect(isLevelComplete(withSolid(ids.slice(0, 9), 9), content, 1)).toBe(false);
+    expect(isLevelComplete(withSolid(ids, 9), content, 1)).toBe(true);
+  });
+
+  it('false when 9/10 words are solid but the pattern was never introduced', () => {
+    const ids = levelItemIds(content, 1);
+    const p = withSolid(ids, 10);
+    p.items['p1-it-is-a'] = { ...newItem('p1-it-is-a', 'pattern'), strength: 0.2, seen: false };
+    p.items['frog'] = { ...p.items['frog'], strength: 0.5 };
+    expect(isLevelComplete(p, content, 1)).toBe(false);
+    p.items['p1-it-is-a'] = { ...p.items['p1-it-is-a'], seen: true };
+    expect(isLevelComplete(p, content, 1)).toBe(true);
   });
 });

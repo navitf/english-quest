@@ -17,6 +17,8 @@ function findWord(content: Content, id: string): Word {
 
 const choiceCount = (mode: number) => (mode === 0 ? 3 : 4);
 const tintOf = (adj: Word) => adj.image.replace(/^swatch:/, '');
+/** Swatches too pale to read as a tinted silhouette on the light card. */
+const UNTINTABLE = new Set(['swatch:#f8f8f8']);
 
 /** Distractors: same pos, same level first, then lower levels. Never the answer. */
 function distractorsFor(word: Word, content: Content, n: number, rnd: Rnd): Word[] {
@@ -47,7 +49,7 @@ function pictureMatch(slot: Slot, content: Content, rnd: Rnd): Task {
   };
 }
 
-function wordMatch(slot: Slot, content: Content, rnd: Rnd): Task {
+function wordMatch(slot: Slot, content: Content, rnd: Rnd, audioAvailable: boolean): Task {
   const word = findWord(content, slot.itemId);
   const { words, answer } = wordChoices(word, slot, content, rnd);
   return {
@@ -59,7 +61,8 @@ function wordMatch(slot: Slot, content: Content, rnd: Rnd): Task {
     answer,
     speak: word.en,
     he: word.he,
-    showPicture: slot.mode < 2,
+    // Mode C hides the picture and relies on audio; without audio the picture stays.
+    showPicture: slot.mode < 2 || !audioAvailable,
   };
 }
 
@@ -83,7 +86,9 @@ function hearAndTapAdjective(slot: Slot, adj: Word, content: Content, rnd: Rnd):
 function hearAndTapNoun(slot: Slot, noun: Word, content: Content, seen: Set<string>, rnd: Rnd): Task {
   const words = allWords(content);
   const nouns = words.filter((w) => w.pos === 'noun' && w.level <= Math.max(noun.level, 1));
-  const adjs = words.filter((w) => w.pos === 'adj' && w.level <= 2 && seen.has(w.id));
+  const adjs = words.filter(
+    (w) => w.pos === 'adj' && w.level <= 2 && seen.has(w.id) && !UNTINTABLE.has(w.image),
+  );
   const nDistract = slot.mode === 0 ? 3 : 4;
 
   if (noun.level >= 2 && adjs.length > 0) {
@@ -162,12 +167,18 @@ function hangman(slot: Slot, content: Content): Task {
   };
 }
 
-export function buildTask(slot: Slot, content: Content, seen: Set<string>, rnd: () => number): Task {
+export function buildTask(
+  slot: Slot,
+  content: Content,
+  seen: Set<string>,
+  rnd: () => number,
+  audioAvailable: boolean,
+): Task {
   switch (slot.game) {
     case 'picture-match':
       return pictureMatch(slot, content, rnd);
     case 'word-match':
-      return wordMatch(slot, content, rnd);
+      return wordMatch(slot, content, rnd, audioAvailable);
     case 'hear-and-tap':
       return hearAndTap(slot, content, seen, rnd);
     case 'build-sentence':

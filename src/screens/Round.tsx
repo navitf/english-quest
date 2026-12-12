@@ -86,7 +86,7 @@ export function Round({ progress, setProgress, audio, content, onFinish }: Props
   let view = tasks.current.get(st.index);
   if (!view) {
     const seen = seenIds(latest.current);
-    view = slot.introduce ? introFor(slot, content, seen) : buildTask(slot, content, seen, init.rnd);
+    view = slot.introduce ? introFor(slot, content, seen) : buildTask(slot, content, seen, init.rnd, audio.available);
     tasks.current.set(st.index, view);
   }
 

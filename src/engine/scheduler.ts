@@ -22,7 +22,11 @@ const MAX_REVIEW = 4;
 const MAX_NOT_SOLID = 3;
 const MAX_NEW = 2;
 const MAX_SOLID = 1;
-const MIN_POOL = 3;
+const MIN_POOL = 5;
+/** Most slots (introduce included) one item may take in a round. */
+const MAX_PER_ITEM = 3;
+/** Most task slots of one game in a round (so a round never collapses into one mini-game). */
+const MAX_PER_GAME = 3;
 const WEAK = 0.4;
 const WEAK_LIMIT = 3;
 const SPELLING_READY = 0.6;
@@ -92,8 +96,9 @@ function selectNotSolid(pool: Cand[], level: number, rnd: () => number): Cand[] 
 }
 
 /**
- * Unseen current-level words then patterns, then unseen spelling ids from any level <= current
- * (content order), only while fewer than 3 current-level words/patterns are weak.
+ * Unseen words and patterns from any level <= current (current level first, then lower levels
+ * ascending; words before patterns within a level), then unseen spelling ids (content order),
+ * only while fewer than 3 current-level words/patterns are weak.
  */
 function selectNew(pool: Cand[], all: Cand[], level: number): Cand[] {
   const weak = all.filter(
@@ -101,9 +106,13 @@ function selectNew(pool: Cand[], all: Cand[], level: number): Cand[] {
   ).length;
   if (weak >= WEAK_LIMIT) return [];
   const unseen = pool.filter((c) => !c.state.seen);
-  const current = (k: ItemKind) => unseen.filter((c) => c.kind === k && c.level === level);
+  const rank = (c: Cand) => (c.level === level ? 0 : 1);
+  const kindRank = (c: Cand) => (c.kind === 'word' ? 0 : 1);
+  const core = unseen
+    .filter((c) => c.kind !== 'spelling' && c.level <= level)
+    .sort((a, b) => rank(a) - rank(b) || a.level - b.level || kindRank(a) - kindRank(b));
   const spelling = unseen.filter((c) => c.kind === 'spelling');
-  return [...current('word'), ...current('pattern'), ...spelling].slice(0, MAX_NEW);
+  return [...core, ...spelling].slice(0, MAX_NEW);
 }
 
 /** Remaining seen items, weakest first, to bring a thin pool up to MIN_POOL. */
@@ -118,21 +127,84 @@ function selectSolid(pool: Cand[], rnd: () => number): Cand[] {
 interface Pending {
   item: Cand;
   introduce: boolean;
-}
-
-/** Priority-ordered slot list: chosen items (new ones as introduce), new items' task slots, then cycling fill. */
-function baseSequence(chosen: Cand[], isNew: (c: Cand) => boolean, size: number): Pending[] {
-  const seq: Pending[] = chosen.map((item) => ({ item, introduce: isNew(item) }));
-  for (const item of chosen.filter(isNew)) seq.push({ item, introduce: false });
-  for (let i = 0; seq.length < size; i++) seq.push({ item: chosen[i % chosen.length], introduce: false });
-  return seq.slice(0, size);
+  game: GameId;
 }
 
 /**
- * Orders `seq` so no item fills 3 consecutive slots and every task slot of an introduced
- * item comes >= 2 positions after its introduce slot. Depth-first, preferring base order.
+ * Priority-ordered slot list with games assigned: chosen items (new ones as introduce + one task),
+ * then cycling fill. Caps: MAX_PER_ITEM slots per item, MAX_PER_GAME task slots per game; the
+ * least-used game (and one this item has not had yet) is preferred. Stops at `size` or when no
+ * item can take another slot.
  */
-function arrange(seq: Pending[]): Pending[] | null {
+function baseSequence(
+  chosen: Cand[],
+  isNew: (c: Cand) => boolean,
+  options: Map<string, GameId[]>,
+  size: number,
+  rnd: () => number,
+): Pending[] {
+  const perItem = new Map<string, number>();
+  const perGame = new Map<GameId, number>();
+  const itemGames = new Map<string, GameId[]>();
+  const n = (m: Map<string, number>, k: string) => m.get(k) ?? 0;
+  const pickGame = (c: Cand): GameId | null => {
+    const open = options.get(c.id)!.filter((g) => n(perGame, g) < MAX_PER_GAME);
+    if (open.length === 0) return null;
+    const mine = itemGames.get(c.id) ?? [];
+    const fresh = open.filter((g) => !mine.includes(g));
+    const pool0 = fresh.length > 0 ? fresh : open;
+    const least = Math.min(...pool0.map((g) => n(perGame, g)));
+    const pool = pool0.filter((g) => n(perGame, g) === least);
+    return pool[Math.floor(rnd() * pool.length)];
+  };
+  const task = (c: Cand, room = 1): Pending | null => {
+    if (n(perItem, c.id) + room > MAX_PER_ITEM) return null;
+    const game = pickGame(c);
+    if (!game) return null;
+    perItem.set(c.id, n(perItem, c.id) + 1);
+    perGame.set(game, n(perGame, game) + 1);
+    itemGames.set(c.id, [...(itemGames.get(c.id) ?? []), game]);
+    return { item: c, introduce: false, game };
+  };
+
+  const seq: Pending[] = [];
+  const newTasks: Pending[] = [];
+  const inRound: Cand[] = [];
+  for (const c of chosen) {
+    if (isNew(c)) {
+      const t = task(c, 2); // needs room for its introduce slot too
+      if (!t) continue;
+      perItem.set(c.id, n(perItem, c.id) + 1);
+      seq.push({ item: c, introduce: true, game: options.get(c.id)![0] });
+      newTasks.push(t);
+      inRound.push(c);
+    } else {
+      const t = task(c);
+      if (!t) continue;
+      seq.push(t);
+      inRound.push(c);
+    }
+  }
+  seq.push(...newTasks);
+  for (let i = 0, stalled = 0; seq.length < size && inRound.length > 0 && stalled < inRound.length; i++) {
+    const t = task(inRound[i % inRound.length]);
+    if (t) {
+      seq.push(t);
+      stalled = 0;
+    } else stalled++;
+  }
+  return seq.slice(0, size);
+}
+
+const isHangman = (s: Pending) => !s.introduce && s.game === 'balloon-hangman';
+
+/**
+ * Orders `seq` so no item fills 3 consecutive slots, every task slot of an introduced item comes
+ * >= 2 positions after its introduce slot, and (when `spreadHangman` and any other slot exists)
+ * no two hangman slots are adjacent. Depth-first, preferring base order.
+ */
+function arrange(seq: Pending[], spreadHangman: boolean): Pending[] | null {
+  const spread = spreadHangman && seq.some((s) => !isHangman(s));
   const introAt = new Map<string, number>();
   const hasIntro = new Set(seq.filter((s) => s.introduce).map((s) => s.item.id));
   const out: Pending[] = [];
@@ -140,6 +212,7 @@ function arrange(seq: Pending[]): Pending[] | null {
   const fits = (s: Pending, pos: number) => {
     const id = s.item.id;
     if (pos >= 2 && out[pos - 1].item.id === id && out[pos - 2].item.id === id) return false;
+    if (spread && pos >= 1 && isHangman(s) && isHangman(out[pos - 1])) return false;
     if (!s.introduce && hasIntro.has(id)) {
       const at = introAt.get(id);
       return at !== undefined && pos - at >= 2;
@@ -211,16 +284,9 @@ export function composeRound(
   const picked = trimToFit(chosen, isNew);
   // A single item cannot fill a round without 3-in-a-row: give it as many slots as the rules allow.
   const size = picked.length >= 2 ? ROUND_SIZE : isNew(picked[0]) ? 1 : 2;
-  const ordered = arrange(baseSequence(picked, isNew, size));
+  const base = baseSequence(picked, isNew, games, size, rnd);
+  const ordered = arrange(base, true) ?? arrange(base, false);
   if (!ordered) throw new Error('composeRound: no valid slot order');
 
-  const lastGame = new Map<string, GameId>();
-  return ordered.map(({ item, introduce }) => {
-    const options = games.get(item.id)!;
-    const fresher = options.filter((g) => g !== lastGame.get(item.id));
-    const pool = fresher.length > 0 ? fresher : options;
-    const game = pool[Math.floor(rnd() * pool.length)];
-    lastGame.set(item.id, game);
-    return { itemId: item.id, kind: item.kind, mode: item.state.mode, game, introduce };
-  });
+  return ordered.map(({ item, introduce, game }) => ({ itemId: item.id, kind: item.kind, mode: item.state.mode, game, introduce }));
 }

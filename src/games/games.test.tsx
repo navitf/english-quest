@@ -16,7 +16,7 @@ const c = content as unknown as Content;
 const seen = new Set(c.levels.flatMap((l) => l.words).map((w) => w.id));
 const englishWords = c.levels.flatMap((l) => l.words).map((w) => w.en.toLowerCase());
 const task = (over: Partial<Slot>, seed = 1): Task =>
-  buildTask({ itemId: 'cat', kind: 'word', mode: 0, game: 'picture-match', introduce: false, ...over }, c, seen, seeded(seed));
+  buildTask({ itemId: 'cat', kind: 'word', mode: 0, game: 'picture-match', introduce: false, ...over }, c, seen, seeded(seed), true);
 const base = { onResult: () => {}, speak: () => {}, he: '' };
 const count = (html: string, re: RegExp) => (html.match(re) ?? []).length;
 const alts = (html: string) => [...html.matchAll(/ alt(?:="([^"]*)")?/g)].map((m) => m[1] ?? '');

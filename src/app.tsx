@@ -42,7 +42,7 @@ function DevGame({ game }: { game: string }) {
   const defaultItem = kind === 'pattern' ? 'p1-it-is-a' : kind === 'spelling' ? 'spell:cat' : 'cat';
   const slot: Slot = { itemId: params.get('item') ?? defaultItem, kind, mode, game: game as Slot['game'], introduce: false };
   const seen = new Set(content.levels[0].words.map((w) => w.id));
-  const task = buildTask(slot, content, seen, seeded(seed));
+  const task = buildTask(slot, content, seen, seeded(seed), audio.available);
   const props = {
     speak: (t: string) => {
       console.log('[dev] speak', t);

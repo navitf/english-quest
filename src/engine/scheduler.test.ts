@@ -34,6 +34,20 @@ function expectNoTriples(slots: Slot[]) {
     expect(same, `triple at ${i}: ${slots.map((s) => s.itemId).join(',')}`).toBe(false);
   }
 }
+/** I1: <= 3 task slots per game, <= 3 slots per item, no two adjacent hangman slots when others exist. */
+function expectCaps(slots: Slot[]) {
+  const tasks = slots.filter((s) => !s.introduce);
+  const games = new Map<string, number>();
+  for (const s of tasks) games.set(s.game, (games.get(s.game) ?? 0) + 1);
+  for (const [g, n] of games) expect(n, `${g} x${n}`).toBeLessThanOrEqual(3);
+  const per = new Map<string, number>();
+  for (const s of slots) per.set(s.itemId, (per.get(s.itemId) ?? 0) + 1);
+  for (const [id, n] of per) expect(n, `${id} x${n}`).toBeLessThanOrEqual(3);
+  const hang = (s: Slot) => !s.introduce && s.game === 'balloon-hangman';
+  if (slots.some((s) => !hang(s))) {
+    for (let i = 1; i < slots.length; i++) expect(hang(slots[i]) && hang(slots[i - 1]), `adjacent hangman at ${i}`).toBe(false);
+  }
+}
 function expectIntroducedBeforeTasked(slots: Slot[]) {
   for (const id of ids(slots)) {
     const intro = slots.findIndex((s) => s.itemId === id && s.introduce);
@@ -61,9 +75,9 @@ const mixed = progress(
 );
 
 describe('composeRound', () => {
-  it('first round on fresh progress has 10 slots, exactly 2 distinct new items, each introduced before tasked', () => {
+  it('first round on fresh progress: exactly 2 distinct new items, 3 slots each, each introduced before tasked', () => {
     const slots = composeRound(progress([]), content, now, seeded(1), true);
-    expect(slots).toHaveLength(ROUND_SIZE);
+    expect(slots).toHaveLength(6); // 2 items x MAX_PER_ITEM
     expect(ids(slots).size).toBe(2);
     for (const id of ids(slots)) {
       expect(slots.filter((s) => s.itemId === id && s.introduce)).toHaveLength(1);
@@ -76,8 +90,10 @@ describe('composeRound', () => {
     for (let seed = 0; seed < 50; seed++) {
       for (const p of [progress([]), mixed]) {
         const slots = composeRound(p, content, now, seeded(seed), seed % 2 === 0);
-        expect(slots).toHaveLength(ROUND_SIZE);
+        expect(slots.length).toBeGreaterThanOrEqual(6);
+        expect(slots.length).toBeLessThanOrEqual(ROUND_SIZE);
         expectNoTriples(slots);
+        expectCaps(slots);
         expectIntroducedBeforeTasked(slots);
       }
     }
@@ -86,7 +102,7 @@ describe('composeRound', () => {
   it('no new items when 3 weak items exist in the current level', () => {
     const p = progress(words1.slice(0, 3).map((id) => seen(id, { strength: 0.3 })));
     const slots = composeRound(p, content, now, seeded(7), true);
-    expect(slots).toHaveLength(ROUND_SIZE);
+    expect(slots).toHaveLength(9); // 3 items x MAX_PER_ITEM
     expect(slots.some((s) => s.introduce)).toBe(false);
     expect(ids(slots)).toEqual(new Set(words1.slice(0, 3)));
     // with only 2 weak, new items are allowed again
@@ -213,7 +229,7 @@ describe('composeRound', () => {
     // L2 items seen (not weak, not spelling-ready) so the new pool reaches spelling, which ranks after them.
     const p = progress(
       [
-        ...words1.map((id) => seen(id, { strength: 0.8 })),
+        ...[...words1, 'p1-it-is-a'].map((id) => seen(id, { strength: 0.8 })),
         ...[...words2, 'p2-the-noun-is-color'].map((id) => seen(id, { strength: 0.5 })),
       ],
       2,
@@ -227,7 +243,7 @@ describe('composeRound', () => {
     }
   });
 
-  it('backfills a thin pool to at least 3 distinct items', () => {
+  it('backfills a thin pool to at least 5 distinct items', () => {
     const levelIds = [...words1, 'p1-it-is-a'];
     const p = progress([
       ...levelIds.map((id) => seen(id, { strength: 0.9 })),
@@ -235,8 +251,9 @@ describe('composeRound', () => {
     ]);
     const slots = composeRound(p, content, now, seeded(6), true);
     expect(slots).toHaveLength(ROUND_SIZE);
-    expect(ids(slots).size).toBeGreaterThanOrEqual(3);
+    expect(ids(slots).size).toBeGreaterThanOrEqual(5);
     expectNoTriples(slots);
+    expectCaps(slots);
   });
 
   it('weak gate ignores spelling items', () => {
@@ -246,5 +263,37 @@ describe('composeRound', () => {
     ]);
     const slots = composeRound(p, content, now, seeded(8), true);
     expect(slots.some((s) => s.introduce)).toBe(true);
+  });
+
+  it('introduces an unseen lower-level pattern after the level unlocked (C1)', () => {
+    // Level 2 current; every L1 word seen and solid, p1 never introduced; L2 fully seen and not weak.
+    const p = progress(
+      [
+        ...words1.map((id) => seen(id, { strength: 0.8 })),
+        ...[...words2, 'p2-the-noun-is-color'].map((id) => seen(id, { strength: 0.5 })),
+      ],
+      2,
+    );
+    const slots = composeRound(p, content, now, seeded(4), true);
+    expect(slots.some((s) => s.introduce && s.itemId === 'p1-it-is-a')).toBe(true);
+  });
+
+  it('current-level unseen items come before lower-level ones (C1)', () => {
+    const p = progress(words1.slice(0, 5).map((id) => seen(id, { strength: 0.8 })), 2);
+    const intro = composeRound(p, content, now, seeded(4), true).filter((s) => s.introduce);
+    expect(intro.map((s) => s.itemId)).toEqual(expect.arrayContaining(words2.slice(0, 2)));
+  });
+
+  it('hangman is capped at 3 slots and never adjacent when other slots exist (I1)', () => {
+    const p = progress([
+      ...[...words1, 'p1-it-is-a'].map((id) => seen(id, { strength: 0.9 })),
+      ...words1.map((id) => seen(spellingId(id), { strength: 0.3, due: now - 1 })),
+    ]);
+    for (let seed = 0; seed < 30; seed++) {
+      const slots = composeRound(p, content, now, seeded(seed), true);
+      expect(slots.filter((s) => s.game === 'balloon-hangman').length).toBeLessThanOrEqual(3);
+      expectCaps(slots);
+      expectNoTriples(slots);
+    }
   });
 });
