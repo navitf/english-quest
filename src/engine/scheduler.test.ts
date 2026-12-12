@@ -34,15 +34,17 @@ function expectNoTriples(slots: Slot[]) {
     expect(same, `triple at ${i}: ${slots.map((s) => s.itemId).join(',')}`).toBe(false);
   }
 }
-/** I1: <= 3 task slots per game, <= 3 slots per item, no two adjacent hangman slots when others exist. */
+/**
+ * I1: <= 3 hangman task slots, <= max(3, ceil(10 / distinct items)) slots per item, no two
+ * adjacent hangman slots when other slots exist.
+ */
 function expectCaps(slots: Slot[]) {
-  const tasks = slots.filter((s) => !s.introduce);
-  const games = new Map<string, number>();
-  for (const s of tasks) games.set(s.game, (games.get(s.game) ?? 0) + 1);
-  for (const [g, n] of games) expect(n, `${g} x${n}`).toBeLessThanOrEqual(3);
+  const hangmen = slots.filter((s) => !s.introduce && s.game === 'balloon-hangman').length;
+  expect(hangmen, `hangman x${hangmen}`).toBeLessThanOrEqual(3);
   const per = new Map<string, number>();
   for (const s of slots) per.set(s.itemId, (per.get(s.itemId) ?? 0) + 1);
-  for (const [id, n] of per) expect(n, `${id} x${n}`).toBeLessThanOrEqual(3);
+  const cap = Math.max(3, Math.ceil(ROUND_SIZE / per.size));
+  for (const [id, n] of per) expect(n, `${id} x${n}`).toBeLessThanOrEqual(cap);
   const hang = (s: Slot) => !s.introduce && s.game === 'balloon-hangman';
   if (slots.some((s) => !hang(s))) {
     for (let i = 1; i < slots.length; i++) expect(hang(slots[i]) && hang(slots[i - 1]), `adjacent hangman at ${i}`).toBe(false);
@@ -75,9 +77,9 @@ const mixed = progress(
 );
 
 describe('composeRound', () => {
-  it('first round on fresh progress: exactly 2 distinct new items, 3 slots each, each introduced before tasked', () => {
+  it('first round on fresh progress: 10 slots, exactly 2 distinct new items, each introduced before tasked', () => {
     const slots = composeRound(progress([]), content, now, seeded(1), true);
-    expect(slots).toHaveLength(6); // 2 items x MAX_PER_ITEM
+    expect(slots).toHaveLength(ROUND_SIZE); // thin pool: per-item cap rises to ceil(10 / 2) = 5
     expect(ids(slots).size).toBe(2);
     for (const id of ids(slots)) {
       expect(slots.filter((s) => s.itemId === id && s.introduce)).toHaveLength(1);
@@ -90,8 +92,7 @@ describe('composeRound', () => {
     for (let seed = 0; seed < 50; seed++) {
       for (const p of [progress([]), mixed]) {
         const slots = composeRound(p, content, now, seeded(seed), seed % 2 === 0);
-        expect(slots.length).toBeGreaterThanOrEqual(6);
-        expect(slots.length).toBeLessThanOrEqual(ROUND_SIZE);
+        expect(slots).toHaveLength(ROUND_SIZE);
         expectNoTriples(slots);
         expectCaps(slots);
         expectIntroducedBeforeTasked(slots);
@@ -102,7 +103,7 @@ describe('composeRound', () => {
   it('no new items when 3 weak items exist in the current level', () => {
     const p = progress(words1.slice(0, 3).map((id) => seen(id, { strength: 0.3 })));
     const slots = composeRound(p, content, now, seeded(7), true);
-    expect(slots).toHaveLength(9); // 3 items x MAX_PER_ITEM
+    expect(slots).toHaveLength(ROUND_SIZE); // 3-item pool: per-item cap ceil(10 / 3) = 4
     expect(slots.some((s) => s.introduce)).toBe(false);
     expect(ids(slots)).toEqual(new Set(words1.slice(0, 3)));
     // with only 2 weak, new items are allowed again
@@ -294,6 +295,18 @@ describe('composeRound', () => {
       expect(slots.filter((s) => s.game === 'balloon-hangman').length).toBeLessThanOrEqual(3);
       expectCaps(slots);
       expectNoTriples(slots);
+    }
+  });
+
+  it('a pool of >= 5 items never repeats one item more than 3 times', () => {
+    for (let seed = 0; seed < 30; seed++) {
+      for (const p of [mixed, progress(words1.slice(0, 6).map((id) => seen(id, { strength: 0.5 })))]) {
+        const slots = composeRound(p, content, now, seeded(seed), true);
+        expect(ids(slots).size).toBeGreaterThanOrEqual(5);
+        const per = new Map<string, number>();
+        for (const s of slots) per.set(s.itemId, (per.get(s.itemId) ?? 0) + 1);
+        expect(Math.max(...per.values())).toBeLessThanOrEqual(3);
+      }
     }
   });
 });

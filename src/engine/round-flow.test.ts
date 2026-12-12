@@ -90,11 +90,8 @@ function simulate(n: number, perDay = 3) {
   return { p, rounds, unlockedAt, introducedAt };
 }
 
-const maxPerGame = (slots: Slot[]) => {
-  const m = new Map<string, number>();
-  for (const s of slots.filter((x) => !x.introduce)) m.set(s.game, (m.get(s.game) ?? 0) + 1);
-  return Math.max(0, ...m.values());
-};
+const hangmen = (slots: Slot[]) => slots.filter((s) => !s.introduce && s.game === 'balloon-hangman').length;
+const distinctGames = (slots: Slot[]) => new Set(slots.filter((s) => !s.introduce).map((s) => s.game)).size;
 const maxPerItem = (slots: Slot[]) => {
   const m = new Map<string, number>();
   for (const s of slots) m.set(s.itemId, (m.get(s.itemId) ?? 0) + 1);
@@ -162,17 +159,21 @@ describe('round flow (integration)', () => {
 
   it('40-round all-correct simulation: level 2 unlocks, patterns introduced first, rounds stay varied', () => {
     const { p, rounds, unlockedAt, introducedAt } = simulate(40);
-    const worstGame = Math.max(...rounds.map((r) => maxPerGame(r.slots)));
-    const worstItem = Math.max(...rounds.map((r) => maxPerItem(r.slots)));
+    const sizes = rounds.map((r) => r.slots.length);
     console.log(
       `[sim] 40 rounds (3/day): L2 unlocked at round ${unlockedAt[2] ?? '-'}, L3 at ${unlockedAt[3] ?? '-'}; ` +
         `introduced p1@${introducedAt['p1-it-is-a'] ?? '-'} p2@${introducedAt['p2-the-noun-is-color'] ?? '-'} ` +
-        `p3@${introducedAt['p3-i-have-i-like'] ?? '-'}; max same-game/round=${worstGame}, max same-item/round=${worstItem}; ` +
-        `final level ${p.currentLevel}`,
+        `p3@${introducedAt['p3-i-have-i-like'] ?? '-'}; slots/round min=${Math.min(...sizes)} max=${Math.max(...sizes)}; ` +
+        `max hangman/round=${Math.max(...rounds.map((r) => hangmen(r.slots)))}, ` +
+        `max same-item/round=${Math.max(...rounds.map((r) => maxPerItem(r.slots)))}; final level ${p.currentLevel}`,
     );
     for (const r of rounds) {
-      expect(maxPerGame(r.slots), `round ${r.round}`).toBeLessThanOrEqual(3);
-      expect(maxPerItem(r.slots), `round ${r.round}`).toBeLessThanOrEqual(3);
+      expect(r.slots, `round ${r.round}`).toHaveLength(10); // all correct: no re-queues
+      expect(hangmen(r.slots), `round ${r.round}`).toBeLessThanOrEqual(3);
+      // audio on: word items have 3 games, so no single game may fill the whole round
+      expect(distinctGames(r.slots), `round ${r.round}`).toBeGreaterThanOrEqual(2);
+      const distinct = new Set(r.slots.map((s) => s.itemId)).size;
+      if (distinct >= 5) expect(maxPerItem(r.slots), `round ${r.round}`).toBeLessThanOrEqual(3);
     }
     expect(p.currentLevel).toBeGreaterThanOrEqual(2);
     expect(introducedAt['p1-it-is-a']).toBeDefined();
