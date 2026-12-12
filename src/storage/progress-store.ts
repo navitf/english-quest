@@ -14,6 +14,10 @@ export interface Progress {
   room: Record<string, { x: number; y: number }>;
   playLog: Record<string, number>; // 'YYYY-MM-DD' -> ms played
   parentPin: string;
+  /** Colouring: page id -> (region data-i -> hex colour). */
+  art: Record<string, Record<string, string>>;
+  /** The costume the companion wears (one at a time), or null. */
+  costume: string | null;
 }
 
 const KEY = 'progress';
@@ -32,6 +36,8 @@ export function defaultProgress(contentVersion: number): Progress {
     room: {},
     playLog: {},
     parentPin: '1234',
+    art: {},
+    costume: null,
   };
 }
 

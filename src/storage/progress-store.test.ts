@@ -63,6 +63,23 @@ describe('progress store', () => {
     expect(m.items).toEqual({});
   });
 
+  it('migrate fills art and costume on an old save', () => {
+    const old = { schema: 1, contentVersion: 1, currentLevel: 1, unlocked: ['rug'] } as unknown as ReturnType<
+      typeof defaultProgress
+    >;
+    const m = migrate(old, content);
+    expect(m.art).toEqual({});
+    expect(m.costume).toBeNull();
+    expect(m.unlocked).toEqual(['rug']);
+    expect(m.schema).toBe(1);
+  });
+
+  it('defaults have empty art and no costume', () => {
+    const d = defaultProgress(1);
+    expect(d.art).toEqual({});
+    expect(d.costume).toBeNull();
+  });
+
   it('importJson rejects a string without schema 1', () => {
     expect(() => importJson(JSON.stringify({ schema: 2 }), content)).toThrow('Unsupported progress file');
     expect(() => importJson('{}', content)).toThrow('Unsupported progress file');
