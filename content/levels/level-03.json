@@ -1,0 +1,151 @@
+{
+  "level": 3,
+  "name": "Snack Time",
+  "games": [
+    "picture-match",
+    "word-match",
+    "hear-and-tap",
+    "build-sentence",
+    "balloon-hangman"
+  ],
+  "words": [
+    {
+      "id": "apple",
+      "en": "apple",
+      "he": "תפוח",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "תפוחים",
+      "image": "emoji:1f34e",
+      "level": 3
+    },
+    {
+      "id": "banana",
+      "en": "banana",
+      "he": "בננה",
+      "pos": "noun",
+      "gender": "f",
+      "hePlural": "בננות",
+      "image": "emoji:1f34c",
+      "level": 3
+    },
+    {
+      "id": "bread",
+      "en": "bread",
+      "he": "לחם",
+      "pos": "noun",
+      "gender": "m",
+      "countable": false,
+      "image": "emoji:1f35e",
+      "level": 3
+    },
+    {
+      "id": "milk",
+      "en": "milk",
+      "he": "חלב",
+      "pos": "noun",
+      "gender": "m",
+      "countable": false,
+      "image": "emoji:1f95b",
+      "level": 3
+    },
+    {
+      "id": "cake",
+      "en": "cake",
+      "he": "עוגה",
+      "pos": "noun",
+      "gender": "f",
+      "hePlural": "עוגות",
+      "image": "emoji:1f370",
+      "level": 3
+    },
+    {
+      "id": "egg",
+      "en": "egg",
+      "he": "ביצה",
+      "pos": "noun",
+      "gender": "f",
+      "hePlural": "ביצים",
+      "image": "emoji:1f95a",
+      "level": 3
+    },
+    {
+      "id": "cheese",
+      "en": "cheese",
+      "he": "גבינה",
+      "pos": "noun",
+      "gender": "f",
+      "countable": false,
+      "image": "emoji:1f9c0",
+      "level": 3
+    },
+    {
+      "id": "pizza",
+      "en": "pizza",
+      "he": "פיצה",
+      "pos": "noun",
+      "gender": "f",
+      "hePlural": "פיצות",
+      "image": "emoji:1f355",
+      "level": 3
+    },
+    {
+      "id": "cookie",
+      "en": "cookie",
+      "he": "עוגייה",
+      "pos": "noun",
+      "gender": "f",
+      "hePlural": "עוגיות",
+      "image": "emoji:1f36a",
+      "level": 3
+    },
+    {
+      "id": "carrot",
+      "en": "carrot",
+      "he": "גזר",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "גזרים",
+      "image": "emoji:1f955",
+      "level": 3
+    }
+  ],
+  "patterns": [
+    {
+      "id": "p3-i-have-i-like",
+      "name": "I have / I like",
+      "level": 3,
+      "templates": [
+        {
+          "en": [
+            "I",
+            "have",
+            "a",
+            "{NOUN}"
+          ],
+          "he": "יש לי {NOUN}",
+          "slots": {
+            "NOUN": {
+              "pos": "noun",
+              "countable": true
+            }
+          }
+        },
+        {
+          "en": [
+            "I",
+            "like",
+            "{NOUN+s}"
+          ],
+          "he": "אני אוהבת {NOUN+s}",
+          "slots": {
+            "NOUN": {
+              "pos": "noun"
+            }
+          }
+        }
+      ],
+      "heExplain": "I have = יש לי, I like = אני אוהבת. ברבים מוסיפים s: apples"
+    }
+  ]
+}

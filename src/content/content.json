@@ -1,0 +1,424 @@
+{
+  "version": 250299558,
+  "levels": [
+    {
+      "level": 1,
+      "name": "Animal Garden",
+      "games": [
+        "picture-match",
+        "word-match",
+        "hear-and-tap",
+        "build-sentence",
+        "balloon-hangman"
+      ],
+      "words": [
+        {
+          "id": "cat",
+          "en": "cat",
+          "he": "חתול",
+          "pos": "noun",
+          "gender": "m",
+          "hePlural": "חתולים",
+          "image": "emoji:1f408",
+          "level": 1
+        },
+        {
+          "id": "dog",
+          "en": "dog",
+          "he": "כלב",
+          "pos": "noun",
+          "gender": "m",
+          "hePlural": "כלבים",
+          "image": "emoji:1f415",
+          "level": 1
+        },
+        {
+          "id": "bird",
+          "en": "bird",
+          "he": "ציפור",
+          "pos": "noun",
+          "gender": "f",
+          "hePlural": "ציפורים",
+          "image": "emoji:1f426",
+          "level": 1
+        },
+        {
+          "id": "fish",
+          "en": "fish",
+          "he": "דג",
+          "pos": "noun",
+          "gender": "m",
+          "hePlural": "דגים",
+          "plural": "fish",
+          "image": "emoji:1f41f",
+          "level": 1
+        },
+        {
+          "id": "cow",
+          "en": "cow",
+          "he": "פרה",
+          "pos": "noun",
+          "gender": "f",
+          "hePlural": "פרות",
+          "image": "emoji:1f404",
+          "level": 1
+        },
+        {
+          "id": "horse",
+          "en": "horse",
+          "he": "סוס",
+          "pos": "noun",
+          "gender": "m",
+          "hePlural": "סוסים",
+          "image": "emoji:1f40e",
+          "level": 1
+        },
+        {
+          "id": "pig",
+          "en": "pig",
+          "he": "חזיר",
+          "pos": "noun",
+          "gender": "m",
+          "hePlural": "חזירים",
+          "image": "emoji:1f416",
+          "level": 1
+        },
+        {
+          "id": "duck",
+          "en": "duck",
+          "he": "ברווז",
+          "pos": "noun",
+          "gender": "m",
+          "hePlural": "ברווזים",
+          "image": "emoji:1f986",
+          "level": 1
+        },
+        {
+          "id": "rabbit",
+          "en": "rabbit",
+          "he": "ארנב",
+          "pos": "noun",
+          "gender": "m",
+          "hePlural": "ארנבים",
+          "image": "emoji:1f407",
+          "level": 1
+        },
+        {
+          "id": "frog",
+          "en": "frog",
+          "he": "צפרדע",
+          "pos": "noun",
+          "gender": "f",
+          "hePlural": "צפרדעים",
+          "image": "emoji:1f438",
+          "level": 1
+        }
+      ],
+      "patterns": [
+        {
+          "id": "p1-it-is-a",
+          "name": "It is a …",
+          "level": 1,
+          "templates": [
+            {
+              "en": [
+                "It",
+                "is",
+                "a",
+                "{NOUN}"
+              ],
+              "he": "{ZE} {NOUN}",
+              "slots": {
+                "NOUN": {
+                  "pos": "noun"
+                }
+              }
+            }
+          ],
+          "heExplain": "ככה אומרים 'זה חתול' באנגלית: It is a cat"
+        }
+      ]
+    },
+    {
+      "level": 2,
+      "name": "Colors",
+      "games": [
+        "picture-match",
+        "word-match",
+        "hear-and-tap",
+        "build-sentence",
+        "balloon-hangman"
+      ],
+      "words": [
+        {
+          "id": "red",
+          "en": "red",
+          "he": "אדום",
+          "pos": "adj",
+          "heF": "אדומה",
+          "image": "swatch:#d62828",
+          "level": 2
+        },
+        {
+          "id": "blue",
+          "en": "blue",
+          "he": "כחול",
+          "pos": "adj",
+          "heF": "כחולה",
+          "image": "swatch:#1d4ed8",
+          "level": 2
+        },
+        {
+          "id": "green",
+          "en": "green",
+          "he": "ירוק",
+          "pos": "adj",
+          "heF": "ירוקה",
+          "image": "swatch:#2f8f5b",
+          "level": 2
+        },
+        {
+          "id": "yellow",
+          "en": "yellow",
+          "he": "צהוב",
+          "pos": "adj",
+          "heF": "צהובה",
+          "image": "swatch:#f4c20d",
+          "level": 2
+        },
+        {
+          "id": "black",
+          "en": "black",
+          "he": "שחור",
+          "pos": "adj",
+          "heF": "שחורה",
+          "image": "swatch:#222222",
+          "level": 2
+        },
+        {
+          "id": "white",
+          "en": "white",
+          "he": "לבן",
+          "pos": "adj",
+          "heF": "לבנה",
+          "image": "swatch:#f8f8f8",
+          "level": 2
+        },
+        {
+          "id": "pink",
+          "en": "pink",
+          "he": "ורוד",
+          "pos": "adj",
+          "heF": "ורודה",
+          "image": "swatch:#f472b6",
+          "level": 2
+        },
+        {
+          "id": "purple",
+          "en": "purple",
+          "he": "סגול",
+          "pos": "adj",
+          "heF": "סגולה",
+          "image": "swatch:#7c3aed",
+          "level": 2
+        },
+        {
+          "id": "brown",
+          "en": "brown",
+          "he": "חום",
+          "pos": "adj",
+          "heF": "חומה",
+          "image": "swatch:#8b5a2b",
+          "level": 2
+        },
+        {
+          "id": "orange",
+          "en": "orange",
+          "he": "כתום",
+          "pos": "adj",
+          "heF": "כתומה",
+          "image": "swatch:#f97316",
+          "level": 2
+        }
+      ],
+      "patterns": [
+        {
+          "id": "p2-the-noun-is-color",
+          "name": "The … is …",
+          "level": 2,
+          "templates": [
+            {
+              "en": [
+                "The",
+                "{NOUN}",
+                "is",
+                "{ADJ}"
+              ],
+              "he": "ה{NOUN} {HU} {ADJ}",
+              "slots": {
+                "NOUN": {
+                  "pos": "noun"
+                },
+                "ADJ": {
+                  "pos": "adj"
+                }
+              }
+            }
+          ],
+          "heExplain": "The cat is black = החתול הוא שחור"
+        }
+      ]
+    },
+    {
+      "level": 3,
+      "name": "Snack Time",
+      "games": [
+        "picture-match",
+        "word-match",
+        "hear-and-tap",
+        "build-sentence",
+        "balloon-hangman"
+      ],
+      "words": [
+        {
+          "id": "apple",
+          "en": "apple",
+          "he": "תפוח",
+          "pos": "noun",
+          "gender": "m",
+          "hePlural": "תפוחים",
+          "image": "emoji:1f34e",
+          "level": 3
+        },
+        {
+          "id": "banana",
+          "en": "banana",
+          "he": "בננה",
+          "pos": "noun",
+          "gender": "f",
+          "hePlural": "בננות",
+          "image": "emoji:1f34c",
+          "level": 3
+        },
+        {
+          "id": "bread",
+          "en": "bread",
+          "he": "לחם",
+          "pos": "noun",
+          "gender": "m",
+          "countable": false,
+          "image": "emoji:1f35e",
+          "level": 3
+        },
+        {
+          "id": "milk",
+          "en": "milk",
+          "he": "חלב",
+          "pos": "noun",
+          "gender": "m",
+          "countable": false,
+          "image": "emoji:1f95b",
+          "level": 3
+        },
+        {
+          "id": "cake",
+          "en": "cake",
+          "he": "עוגה",
+          "pos": "noun",
+          "gender": "f",
+          "hePlural": "עוגות",
+          "image": "emoji:1f370",
+          "level": 3
+        },
+        {
+          "id": "egg",
+          "en": "egg",
+          "he": "ביצה",
+          "pos": "noun",
+          "gender": "f",
+          "hePlural": "ביצים",
+          "image": "emoji:1f95a",
+          "level": 3
+        },
+        {
+          "id": "cheese",
+          "en": "cheese",
+          "he": "גבינה",
+          "pos": "noun",
+          "gender": "f",
+          "countable": false,
+          "image": "emoji:1f9c0",
+          "level": 3
+        },
+        {
+          "id": "pizza",
+          "en": "pizza",
+          "he": "פיצה",
+          "pos": "noun",
+          "gender": "f",
+          "hePlural": "פיצות",
+          "image": "emoji:1f355",
+          "level": 3
+        },
+        {
+          "id": "cookie",
+          "en": "cookie",
+          "he": "עוגייה",
+          "pos": "noun",
+          "gender": "f",
+          "hePlural": "עוגיות",
+          "image": "emoji:1f36a",
+          "level": 3
+        },
+        {
+          "id": "carrot",
+          "en": "carrot",
+          "he": "גזר",
+          "pos": "noun",
+          "gender": "m",
+          "hePlural": "גזרים",
+          "image": "emoji:1f955",
+          "level": 3
+        }
+      ],
+      "patterns": [
+        {
+          "id": "p3-i-have-i-like",
+          "name": "I have / I like",
+          "level": 3,
+          "templates": [
+            {
+              "en": [
+                "I",
+                "have",
+                "a",
+                "{NOUN}"
+              ],
+              "he": "יש לי {NOUN}",
+              "slots": {
+                "NOUN": {
+                  "pos": "noun",
+                  "countable": true
+                }
+              }
+            },
+            {
+              "en": [
+                "I",
+                "like",
+                "{NOUN+s}"
+              ],
+              "he": "אני אוהבת {NOUN+s}",
+              "slots": {
+                "NOUN": {
+                  "pos": "noun"
+                }
+              }
+            }
+          ],
+          "heExplain": "I have = יש לי, I like = אני אוהבת. ברבים מוסיפים s: apples"
+        }
+      ]
+    }
+  ]
+}

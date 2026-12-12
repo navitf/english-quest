@@ -1,0 +1,130 @@
+{
+  "level": 2,
+  "name": "Colors",
+  "games": [
+    "picture-match",
+    "word-match",
+    "hear-and-tap",
+    "build-sentence",
+    "balloon-hangman"
+  ],
+  "words": [
+    {
+      "id": "red",
+      "en": "red",
+      "he": "אדום",
+      "pos": "adj",
+      "heF": "אדומה",
+      "image": "swatch:#d62828",
+      "level": 2
+    },
+    {
+      "id": "blue",
+      "en": "blue",
+      "he": "כחול",
+      "pos": "adj",
+      "heF": "כחולה",
+      "image": "swatch:#1d4ed8",
+      "level": 2
+    },
+    {
+      "id": "green",
+      "en": "green",
+      "he": "ירוק",
+      "pos": "adj",
+      "heF": "ירוקה",
+      "image": "swatch:#2f8f5b",
+      "level": 2
+    },
+    {
+      "id": "yellow",
+      "en": "yellow",
+      "he": "צהוב",
+      "pos": "adj",
+      "heF": "צהובה",
+      "image": "swatch:#f4c20d",
+      "level": 2
+    },
+    {
+      "id": "black",
+      "en": "black",
+      "he": "שחור",
+      "pos": "adj",
+      "heF": "שחורה",
+      "image": "swatch:#222222",
+      "level": 2
+    },
+    {
+      "id": "white",
+      "en": "white",
+      "he": "לבן",
+      "pos": "adj",
+      "heF": "לבנה",
+      "image": "swatch:#f8f8f8",
+      "level": 2
+    },
+    {
+      "id": "pink",
+      "en": "pink",
+      "he": "ורוד",
+      "pos": "adj",
+      "heF": "ורודה",
+      "image": "swatch:#f472b6",
+      "level": 2
+    },
+    {
+      "id": "purple",
+      "en": "purple",
+      "he": "סגול",
+      "pos": "adj",
+      "heF": "סגולה",
+      "image": "swatch:#7c3aed",
+      "level": 2
+    },
+    {
+      "id": "brown",
+      "en": "brown",
+      "he": "חום",
+      "pos": "adj",
+      "heF": "חומה",
+      "image": "swatch:#8b5a2b",
+      "level": 2
+    },
+    {
+      "id": "orange",
+      "en": "orange",
+      "he": "כתום",
+      "pos": "adj",
+      "heF": "כתומה",
+      "image": "swatch:#f97316",
+      "level": 2
+    }
+  ],
+  "patterns": [
+    {
+      "id": "p2-the-noun-is-color",
+      "name": "The … is …",
+      "level": 2,
+      "templates": [
+        {
+          "en": [
+            "The",
+            "{NOUN}",
+            "is",
+            "{ADJ}"
+          ],
+          "he": "ה{NOUN} {HU} {ADJ}",
+          "slots": {
+            "NOUN": {
+              "pos": "noun"
+            },
+            "ADJ": {
+              "pos": "adj"
+            }
+          }
+        }
+      ],
+      "heExplain": "The cat is black = החתול הוא שחור"
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "level": 1,
+  "name": "Animal Garden",
+  "games": [
+    "picture-match",
+    "word-match",
+    "hear-and-tap",
+    "build-sentence",
+    "balloon-hangman"
+  ],
+  "words": [
+    {
+      "id": "cat",
+      "en": "cat",
+      "he": "חתול",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "חתולים",
+      "image": "emoji:1f408",
+      "level": 1
+    },
+    {
+      "id": "dog",
+      "en": "dog",
+      "he": "כלב",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "כלבים",
+      "image": "emoji:1f415",
+      "level": 1
+    },
+    {
+      "id": "bird",
+      "en": "bird",
+      "he": "ציפור",
+      "pos": "noun",
+      "gender": "f",
+      "hePlural": "ציפורים",
+      "image": "emoji:1f426",
+      "level": 1
+    },
+    {
+      "id": "fish",
+      "en": "fish",
+      "he": "דג",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "דגים",
+      "plural": "fish",
+      "image": "emoji:1f41f",
+      "level": 1
+    },
+    {
+      "id": "cow",
+      "en": "cow",
+      "he": "פרה",
+      "pos": "noun",
+      "gender": "f",
+      "hePlural": "פרות",
+      "image": "emoji:1f404",
+      "level": 1
+    },
+    {
+      "id": "horse",
+      "en": "horse",
+      "he": "סוס",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "סוסים",
+      "image": "emoji:1f40e",
+      "level": 1
+    },
+    {
+      "id": "pig",
+      "en": "pig",
+      "he": "חזיר",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "חזירים",
+      "image": "emoji:1f416",
+      "level": 1
+    },
+    {
+      "id": "duck",
+      "en": "duck",
+      "he": "ברווז",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "ברווזים",
+      "image": "emoji:1f986",
+      "level": 1
+    },
+    {
+      "id": "rabbit",
+      "en": "rabbit",
+      "he": "ארנב",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "ארנבים",
+      "image": "emoji:1f407",
+      "level": 1
+    },
+    {
+      "id": "frog",
+      "en": "frog",
+      "he": "צפרדע",
+      "pos": "noun",
+      "gender": "f",
+      "hePlural": "צפרדעים",
+      "image": "emoji:1f438",
+      "level": 1
+    }
+  ],
+  "patterns": [
+    {
+      "id": "p1-it-is-a",
+      "name": "It is a …",
+      "level": 1,
+      "templates": [
+        {
+          "en": [
+            "It",
+            "is",
+            "a",
+            "{NOUN}"
+          ],
+          "he": "{ZE} {NOUN}",
+          "slots": {
+            "NOUN": {
+              "pos": "noun"
+            }
+          }
+        }
+      ],
+      "heExplain": "ככה אומרים 'זה חתול' באנגלית: It is a cat"
+    }
+  ]
+}

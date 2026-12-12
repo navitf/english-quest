@@ -1,0 +1,66 @@
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const levelsDir = join(root, 'content', 'levels');
+const outFile = join(root, 'src', 'content', 'content.json');
+
+const GAMES = ['picture-match', 'word-match', 'hear-and-tap', 'build-sentence', 'balloon-hangman'];
+const POS = ['noun', 'adj'];
+
+function fail(file, field, msg) {
+  throw new Error(`${file}: ${field} ${msg}`);
+}
+const isStr = (v) => typeof v === 'string' && v.length > 0;
+
+function validateWord(file, w, i, level) {
+  const f = `words[${i}]`;
+  for (const k of ['id', 'en', 'he', 'image']) if (!isStr(w[k])) fail(file, `${f}.${k}`, 'must be a non-empty string');
+  if (!POS.includes(w.pos)) fail(file, `${f}.pos`, "must be 'noun' or 'adj'");
+  if (w.level !== level) fail(file, `${f}.level`, `must equal level ${level}`);
+  if (!/^(emoji:[0-9a-f]{4,5}|swatch:#[0-9a-f]{6})$/.test(w.image)) fail(file, `${f}.image`, 'has invalid format');
+  if (w.gender !== undefined && !['m', 'f'].includes(w.gender)) fail(file, `${f}.gender`, "must be 'm' or 'f'");
+  for (const k of ['heF', 'hePlural', 'plural']) if (w[k] !== undefined && !isStr(w[k])) fail(file, `${f}.${k}`, 'must be a non-empty string');
+  if (w.countable !== undefined && typeof w.countable !== 'boolean') fail(file, `${f}.countable`, 'must be boolean');
+}
+
+function validatePattern(file, p, i, level) {
+  const f = `patterns[${i}]`;
+  for (const k of ['id', 'name', 'heExplain']) if (!isStr(p[k])) fail(file, `${f}.${k}`, 'must be a non-empty string');
+  if (typeof p.level !== 'number') fail(file, `${f}.level`, 'must be a number');
+  if (!Array.isArray(p.templates) || p.templates.length === 0) fail(file, `${f}.templates`, 'must be a non-empty array');
+  p.templates.forEach((t, j) => {
+    const g = `${f}.templates[${j}]`;
+    if (!Array.isArray(t.en) || !t.en.every(isStr)) fail(file, `${g}.en`, 'must be an array of strings');
+    if (!isStr(t.he)) fail(file, `${g}.he`, 'must be a non-empty string');
+    if (typeof t.slots !== 'object' || t.slots === null) fail(file, `${g}.slots`, 'must be an object');
+    for (const [name, s] of Object.entries(t.slots)) {
+      if (!POS.includes(s.pos)) fail(file, `${g}.slots.${name}.pos`, "must be 'noun' or 'adj'");
+      if (s.countable !== undefined && typeof s.countable !== 'boolean') fail(file, `${g}.slots.${name}.countable`, 'must be boolean');
+    }
+  });
+}
+
+function validateLevel(file, l) {
+  if (typeof l.level !== 'number') fail(file, 'level', 'must be a number');
+  if (!isStr(l.name)) fail(file, 'name', 'must be a non-empty string');
+  if (!Array.isArray(l.games) || !l.games.every((g) => GAMES.includes(g))) fail(file, 'games', 'must be an array of known game ids');
+  if (!Array.isArray(l.words)) fail(file, 'words', 'must be an array');
+  if (!Array.isArray(l.patterns)) fail(file, 'patterns', 'must be an array');
+  l.words.forEach((w, i) => validateWord(file, w, i, l.level));
+  l.patterns.forEach((p, i) => validatePattern(file, p, i, l.level));
+}
+
+const files = readdirSync(levelsDir).filter((f) => f.endsWith('.json')).sort();
+const levels = files.map((file) => {
+  const level = JSON.parse(readFileSync(join(levelsDir, file), 'utf8'));
+  validateLevel(file, level);
+  return level;
+});
+
+const version = parseInt(createHash('sha1').update(JSON.stringify(levels)).digest('hex').slice(0, 8), 16);
+mkdirSync(dirname(outFile), { recursive: true });
+writeFileSync(outFile, JSON.stringify({ version, levels }, null, 2) + '\n');
+console.log(`content: ${levels.length} levels, version ${version}`);
