@@ -75,11 +75,21 @@ export function materializeItems(p: ProgressView, content: Content): Record<stri
   return items;
 }
 
+/**
+ * sentence-pick only for patterns whose every template has >= 2 slots: with one slot ("It is a cat")
+ * the picture alone gives the answer away.
+ */
+const multiSlot = (patternId: string, content: Content) =>
+  content.levels
+    .flatMap((l) => l.patterns)
+    .find((p) => p.id === patternId)
+    ?.templates.every((t) => Object.keys(t.slots).length >= 2) === true;
+
 function gamesFor(e: Entry, content: Content, audioAvailable: boolean): GameId[] {
   const allowed = content.levels.find((l) => l.level === e.level)?.games ?? [];
   const wanted: GameId[] =
     e.kind === 'pattern'
-      ? PATTERN_GAMES.filter((g) => audioAvailable || g !== 'sentence-pick')
+      ? PATTERN_GAMES.filter((g) => g !== 'sentence-pick' || (audioAvailable && multiSlot(e.id, content)))
       : e.kind === 'spelling'
         ? SPELLING_GAMES
         : WORD_GAMES.filter((g) => audioAvailable || g !== 'hear-and-tap');

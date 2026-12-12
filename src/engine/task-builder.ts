@@ -18,8 +18,8 @@ function findWord(content: Content, id: string): Word {
 /** How a word is glossed on its own in Hebrew: verbs by their infinitive ("run" = "לרוץ"). */
 export const wordGloss = (w: Word): string => (w.pos === 'verb' ? (w.heInf ?? w.he) : w.he);
 
-/** Colour tints read as "the red apple"; never for people ("the red mom") or uncountables ("the blue rain"). */
-const tintable = (w: Word) => !w.tags?.includes('person') && w.countable !== false;
+/** Colour tints read as "the red apple"; never for people ("the red mom"), places ("the green park") or uncountables ("the blue rain"). */
+const tintable = (w: Word) => !w.tags?.includes('person') && !w.tags?.includes('place') && w.countable !== false;
 
 const choiceCount = (mode: number) => (mode === 0 ? 3 : 4);
 const tintOf = (adj: Word) => adj.image.replace(/^swatch:/, '');
@@ -226,7 +226,9 @@ const slotRank = (name: string) => {
  * then the rest. Distractors with all-seen words come first; others fill in when needed.
  */
 function sentencePick(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task {
-  const { all, sentence } = pickSentence(slot, content, seen, rnd);
+  const { all, sentence: picked0 } = pickSentence(slot, content, seen, rnd);
+  // No tint: a tinted picture ("The cat is red") would show the answer.
+  const sentence: Sentence = { ...picked0, cue: { image: picked0.cue.image, ...(picked0.cue.count ? { count: picked0.cue.count } : {}) } };
   const cueAt = sentence.slots.indexOf(sentence.cueSlot);
   const order = sentence.slots
     .map((name, k) => ({ name, k }))

@@ -91,13 +91,14 @@ export function fillTemplate(
 
 const hasTag = (w: Word, tag: string) => w.tags?.includes(tag) === true;
 
-/** Words that may fill a slot: pos, countable, tag, excludeTag, requires. */
+/** Words that may fill a slot: pos, countable, tag, excludeTag, requires, excludeIds. */
 function fitsSlot(w: Word, slot: SlotSpec): boolean {
   if (w.pos !== slot.pos) return false;
   if (slot.countable === true && isUncountable(w)) return false;
   if (slot.tag !== undefined && !hasTag(w, slot.tag)) return false;
   if (slot.excludeTag !== undefined && hasTag(w, slot.excludeTag)) return false;
   if (slot.requires === 'enEd' && !w.enEd) return false;
+  if (slot.excludeIds?.includes(w.id)) return false;
   return true;
 }
 

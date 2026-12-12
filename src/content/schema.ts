@@ -28,6 +28,7 @@ export interface SlotSpec {
   tag?: string; // word must carry this tag
   excludeTag?: string; // word must not carry this tag
   requires?: 'enEd'; // verb must have a regular past
+  excludeIds?: string[]; // words that never fill this slot (absurd combinations: "the fish walked")
 }
 export interface Template {
   /** Word tiles. A VERB slot needs a SUBJ slot or a literal "I" (the speaker, a girl). */

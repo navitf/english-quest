@@ -260,4 +260,13 @@ describe('sentencesFor', () => {
         }
     });
   });
+  it('excludeIds keep out absurd combinations', () => {
+    for (const id of ['p9-adj-subj-ing-place', 'p9-yesterday-place'])
+      for (const s of all(id)) for (const bad of ['swim', 'wash', 'fish']) expect(s.wordIds, s.text).not.toContain(bad);
+    for (const s of all('p9-yesterday-place')) expect(s.wordIds, s.text).not.toContain('car');
+    expect(all('p9-adj-subj-ing-place').some((s) => s.wordIds.includes('car'))).toBe(true);
+    expect(find('p8-on-day-i', 'On Sunday I wash.')).toBeUndefined();
+    expect(all('p8-on-day-i').some((s) => s.wordIds.includes('wash'))).toBe(false);
+    expect(find('p9-yesterday-place', 'Yesterday the dog waved in the park.')!.he).toBe('אתמול הכלב נופף לשלום בפארק');
+  });
 });

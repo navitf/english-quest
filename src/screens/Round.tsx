@@ -105,7 +105,7 @@ export function Round({ progress, setProgress, audio, content, onFinish }: Props
   if (isFinished(st)) return <div class="round" />;
 
   const slot = st.slots[st.index];
-  const speak = (t: string) => void audio.speak(t);
+  const speak = (t: string) => audio.speak(t);
   let view = tasks.current.get(st.index);
   if (!view) {
     const seen = seenIds(latest.current);

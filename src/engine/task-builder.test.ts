@@ -405,4 +405,25 @@ describe('buildTask', () => {
       expect(at.size).toBe(3);
     });
   });
+  it('sentence-pick cue carries no tint (p2 would show the colour)', () => {
+    for (let s = 0; s < 10; s++) {
+      const t = buildTask(slot({ itemId: 'p2-the-noun-is-color', kind: 'pattern', game: 'sentence-pick' }), c, seen, seeded(s), true);
+      if (t.game !== 'sentence-pick') throw new Error();
+      expect(t.sentence.cue.tint).toBeUndefined();
+      const b = buildTask(slot({ itemId: 'p2-the-noun-is-color', kind: 'pattern', game: 'build-sentence' }), c, seen, seeded(s), true);
+      if (b.game !== 'build-sentence') throw new Error();
+      expect(b.sentence.cue.tint).toBeTruthy();
+    }
+  });
+  it('hear-and-tap never tints places', () => {
+    const places = new Set(c.levels.flatMap((l) => l.words).filter((w) => w.tags?.includes('place')).map((w) => w.image));
+    for (let s = 0; s < 30; s++) {
+      for (const id of ['park', 'farm', 'apple', 'tree']) {
+        const t = buildTask(slot({ itemId: id, game: 'hear-and-tap', mode: 1 }), c, seen, seeded(s), true);
+        if (t.game !== 'hear-and-tap') throw new Error();
+        for (const o of t.objects) if (o.cue.tint) expect(places.has(o.cue.image), `${id}: ${o.cue.image}`).toBe(false);
+        if (id === 'park' || id === 'farm') expect(t.sentence).toBe(`Tap the ${id}.`);
+      }
+    }
+  });
 });

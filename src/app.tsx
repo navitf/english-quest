@@ -66,7 +66,7 @@ function DevGame({ game }: { game: string }) {
   const props = {
     speak: (t: string) => {
       console.log('[dev] speak', t);
-      void audio.speak(t);
+      return audio.speak(t);
     },
     he: task.he,
     onLookup: () => console.log('[dev] hint lookup'),

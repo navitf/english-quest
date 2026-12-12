@@ -149,10 +149,17 @@
             "SUBJ": {
               "pos": "noun",
               "tag": "animate",
-              "excludeTag": "person"
+              "excludeTag": "person",
+              "excludeIds": [
+                "fish"
+              ]
             },
             "VERB": {
-              "pos": "verb"
+              "pos": "verb",
+              "excludeIds": [
+                "swim",
+                "wash"
+              ]
             },
             "PLACE": {
               "pos": "noun",
@@ -161,7 +168,7 @@
           }
         }
       ],
-      "heExplain": "משפט ארוך: מי + איך נראה + מה עושה + איפה. The black dog is sleeping in the garden = הכלב השחור ישן בגינה"
+      "heExplain": "משפט ארוך באנגלית: איך נראה + מי + מה עושה + איפה (התיאור בא לפני השם – הפוך מעברית). The black dog is sleeping in the garden = הכלב השחור ישן בגינה"
     },
     {
       "id": "p9-yesterday-place",
@@ -182,20 +189,30 @@
           "slots": {
             "SUBJ": {
               "pos": "noun",
-              "tag": "animate"
+              "tag": "animate",
+              "excludeIds": [
+                "fish"
+              ]
             },
             "VERB": {
               "pos": "verb",
-              "requires": "enEd"
+              "requires": "enEd",
+              "excludeIds": [
+                "swim",
+                "wash"
+              ]
             },
             "PLACE": {
               "pos": "noun",
-              "tag": "place"
+              "tag": "place",
+              "excludeIds": [
+                "car"
+              ]
             }
           }
         }
       ],
-      "heExplain": "אתמול + מי + מה עשה + איפה. Yesterday the dog walked in the park = אתמול הכלב הלך בפארק"
+      "heExplain": "אתמול + מי + מה עשה + איפה. on the farm / on the beach / on the street, אבל in the park. Yesterday the dog walked in the park = אתמול הכלב הלך בפארק"
     }
   ]
 }

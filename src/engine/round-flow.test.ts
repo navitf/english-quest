@@ -164,7 +164,7 @@ describe('round flow (integration)', () => {
       `[sim] 40 rounds (3/day), ${content.levels.length} levels: unlocked ` +
         content.levels.slice(1).map((l) => `L${l.level}@${unlockedAt[l.level] ?? '-'}`).join(' ') +
         '; introduced ' +
-        content.levels.flatMap((l) => l.patterns).map((x) => `${x.id.split('-')[0]}@${introducedAt[x.id] ?? '-'}`).join(' ') +
+        content.levels.flatMap((l) => l.patterns).map((x) => `${x.id}@${introducedAt[x.id] ?? '-'}`).join(' ') +
         `; slots/round min=${Math.min(...sizes)} max=${Math.max(...sizes)}; ` +
         `max hangman/round=${Math.max(...rounds.map((r) => hangmen(r.slots)))}, ` +
         `max same-item/round=${Math.max(...rounds.map((r) => maxPerItem(r.slots)))}; final level ${p.currentLevel}`,

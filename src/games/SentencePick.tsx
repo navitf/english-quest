@@ -3,28 +3,32 @@ import { HintButton } from '../ui/HintButton';
 import { ImageCue } from '../ui/ImageCue';
 import { defaultSrc } from '../ui/image-src';
 import type { GameProps, Task } from './types';
-import { useChoice, useSpeakOnMount, useTimeouts } from './use-choice';
+import { speakTwice, useChoice } from './use-choice';
 
 export type SentencePickTask = Extract<Task, { game: 'sentence-pick' }>;
 export type SentencePickProps = Omit<GameProps, 'task'> & { task: SentencePickTask };
 
 const CUE = 180;
 const CUE_BIG = 240;
-/** Mode 0 reads the sentence a second time after this delay (unless already answered). */
-const AGAIN_MS = 2000;
 
 /** "Listen and pick": hear a sentence (never shown), tap the matching written sentence. */
 export function SentencePick({ task, onResult, speak, onLookup }: SentencePickProps) {
-  useSpeakOnMount(speak, task.speak);
-  const later = useTimeouts();
   const answered = useRef(false);
   const say = useRef(speak);
   say.current = speak;
   const first = task.mode === 0;
 
+  // Speak on mount; mode 0 reads it again once the first reading has ended (+600 ms), unless
+  // the child already answered or the game is gone.
   useEffect(() => {
-    if (first) later(() => !answered.current && say.current(task.speak), AGAIN_MS);
-  }, []);
+    let alive = true;
+    const s = (t: string) => say.current(t);
+    if (first) speakTwice(s, task.speak, () => alive && !answered.current);
+    else void s(task.speak);
+    return () => {
+      alive = false;
+    };
+  }, [task.speak]);
 
   const { tap, cls } = useChoice({
     correct: task.answer,

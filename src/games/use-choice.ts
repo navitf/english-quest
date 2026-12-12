@@ -63,6 +63,22 @@ export function useSpeakOnMount(speak: (t: string) => void, text: string) {
   }, [text]);
 }
 
+/** Pause between the end of the first reading and the second one (mode 0). */
+export const AGAIN_GAP_MS = 600;
+
+/**
+ * Reads `text`, waits for that reading to finish, then AGAIN_GAP_MS, then reads it again — only if
+ * `wanted()` still holds (not answered, still mounted). Never cuts the first reading off.
+ */
+export function speakTwice(speak: (t: string) => void | Promise<void>, text: string, wanted: () => boolean): void {
+  Promise.resolve(speak(text)).then(() => {
+    if (!wanted()) return;
+    setTimeout(() => {
+      if (wanted()) void speak(text);
+    }, AGAIN_GAP_MS);
+  });
+}
+
 /** setTimeout that is cleared automatically when the component unmounts. */
 export function useTimeouts() {
   const ids = useRef<ReturnType<typeof setTimeout>[]>([]);

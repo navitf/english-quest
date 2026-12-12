@@ -234,11 +234,23 @@ describe('composeRound', () => {
     const games = (audio: boolean) => {
       const out = new Set<string>();
       for (let seed = 0; seed < 60; seed++)
-        for (const s of composeRound(mixed, content, now, seeded(seed), audio)) if (s.kind === 'pattern' && !s.introduce) out.add(s.game);
+        for (const s of composeRound(withP2, content, now, seeded(seed), audio)) if (s.kind === 'pattern' && !s.introduce) out.add(`${s.itemId}:${s.game}`);
       return out;
     };
-    expect([...games(true)].sort()).toEqual(['build-sentence', 'sentence-pick']);
-    expect([...games(false)]).toEqual(['build-sentence']);
+    const withP2 = progress([...Object.values(mixed.items), seen('p2-the-noun-is-color', { strength: 0.3, due: now - 4 })], 2, 4);
+    expect([...games(true)].filter((g) => g.startsWith('p2')).sort()).toEqual(['p2-the-noun-is-color:build-sentence', 'p2-the-noun-is-color:sentence-pick']);
+    expect([...games(false)].filter((g) => g.startsWith('p2'))).toEqual(['p2-the-noun-is-color:build-sentence']);
+  });
+
+  it('one-slot patterns (p1, p3) never get sentence-pick: the picture would give the answer away', () => {
+    const p = progress(
+      ['p1-it-is-a', 'p2-the-noun-is-color', 'p3-i-have-i-like', 'cat', 'dog', 'red', 'apple'].map((id) => seen(id, { strength: 0.3, due: now - 1 })),
+      3,
+      4,
+    );
+    for (let seed = 0; seed < 60; seed++)
+      for (const s of composeRound(p, content, now, seeded(seed), true))
+        if (s.itemId === 'p1-it-is-a' || s.itemId === 'p3-i-have-i-like') expect(s.game, s.itemId).toBe('build-sentence');
   });
 
   it('drops the solid fun slot first when every cap is full (4 + 3 + 2 new x2 + 1 > 10)', () => {

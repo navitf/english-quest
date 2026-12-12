@@ -42,7 +42,8 @@ export type Task =
 export interface GameProps {
   task: Task;
   onResult: (r: 'correct' | 'wrong') => void;
-  speak: (t: string) => void;
+  /** Resolves when the reading ends (audio providers return a promise). */
+  speak: (t: string) => void | Promise<void>;
   he: string;
   /** Called when the child opens the Hebrew hint bubble (long-press), so the round can record a 'hint'. */
   onLookup?: () => void;

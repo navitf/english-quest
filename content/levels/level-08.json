@@ -162,7 +162,10 @@
               "tag": "day"
             },
             "VERB": {
-              "pos": "verb"
+              "pos": "verb",
+              "excludeIds": [
+                "wash"
+              ]
             }
           }
         }

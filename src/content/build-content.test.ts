@@ -42,6 +42,14 @@ describe('build-content validation', () => {
     expect(() => validatePreps([lv([verb, place])])).not.toThrow();
     expect(() => validatePreps([lv([verb, place, { ...place, id: 'yard', prep: undefined }])])).toThrow(/prep/);
   });
+  it('slot excludeIds must be an array of word ids', () => {
+    const withEx = (ex: unknown) =>
+      level(['On', '{DAY}', 'I', '{VERB}'], {
+        patterns: [{ id: 'p8-x', name: 'x', level: 8, heExplain: 'x', templates: [{ en: ['On', '{DAY}', 'I', '{VERB}'], he: 'ב{DAY} אני {VERB}', slots: { DAY: { pos: 'noun', tag: 'day' }, VERB: { pos: 'verb', excludeIds: ex } } }] }],
+      });
+    expect(() => validateLevel('l.json', withEx(['wash']))).not.toThrow();
+    expect(() => validateLevel('l.json', withEx('wash'))).toThrow(/excludeIds/);
+  });
   it('accepts cal:1-7 images and day/place tags; rejects cal:8', () => {
     const place = { id: 'park', en: 'park', he: 'פארק', pos: 'noun', gender: 'm', hePlural: 'פארקים', tags: ['place'], image: 'emoji:1f3de', level: 8 };
     expect(() => validateLevel('l.json', level(['On', '{DAY}', 'I', '{VERB}'], { words: [day, verb, place] }))).not.toThrow();

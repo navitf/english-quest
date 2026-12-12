@@ -66,6 +66,8 @@ function validatePattern(file, p, i, level) {
       if (s.countable !== undefined && typeof s.countable !== 'boolean') fail(file, `${g}.slots.${name}.countable`, 'must be boolean');
       for (const k of ['tag', 'excludeTag']) if (s[k] !== undefined && !TAGS.includes(s[k])) fail(file, `${g}.slots.${name}.${k}`, `must be one of ${TAGS.join('/')}`);
       if (s.requires !== undefined && s.requires !== 'enEd') fail(file, `${g}.slots.${name}.requires`, "must be 'enEd'");
+      if (s.excludeIds !== undefined && !(Array.isArray(s.excludeIds) && s.excludeIds.every(isStr)))
+        fail(file, `${g}.slots.${name}.excludeIds`, 'must be an array of word ids');
     }
   });
 }
@@ -87,6 +89,7 @@ function fits(w, s) {
   if (s.tag !== undefined && !w.tags?.includes(s.tag)) return false;
   if (s.excludeTag !== undefined && w.tags?.includes(s.excludeTag)) return false;
   if (s.requires === 'enEd' && !w.enEd) return false;
+  if (s.excludeIds?.includes(w.id)) return false;
   return true;
 }
 

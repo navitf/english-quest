@@ -72,7 +72,7 @@ describe('content', () => {
     expect(byId('look')).toBeUndefined();
     const wave = byId('wave')!;
     expect([wave.en, wave.enS, wave.enIng, wave.enEd, wave.image]).toEqual(['wave', 'waves', 'waving', 'waved', 'emoji:1f44b']);
-    expect([wave.he, wave.heF, wave.heInf, wave.hePast, wave.hePastF]).toEqual(['מנופף', 'מנופפת', 'לנופף', 'נופף', 'נופפה']);
+    expect([wave.he, wave.heF, wave.heInf, wave.hePast, wave.hePastF]).toEqual(['מנופף לשלום', 'מנופפת לשלום', 'לנופף לשלום', 'נופף לשלום', 'נופפה לשלום']);
     const wash = byId('wash')!;
     expect([wash.he, wash.heF, wash.heInf, wash.hePast, wash.hePastF]).toEqual(['מתרחץ', 'מתרחצת', 'להתרחץ', 'התרחץ', 'התרחצה']);
     expect(byId('friend')!.image).toBe('emoji:1f9d1-200d-1f91d-200d-1f9d1');
