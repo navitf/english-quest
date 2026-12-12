@@ -258,6 +258,24 @@ describe('composeRound', () => {
     expect(slots.map((s) => s.itemId)).toEqual([words1[0], words1[0]]);
   });
 
+  it('topic focus: seen items of a higher topic still come back for review', () => {
+    const p = progress(
+      [...words1.map((id) => seen(id, { strength: 0.9 })), ...words2.slice(0, 4).map((id) => seen(id, { strength: 0.2, due: now - 1 }))],
+      1, // focus back on Animal Garden
+    );
+    const slots = composeRound(p, content, now, seeded(2), true);
+    expect(words2.slice(0, 4).every((id) => ids(slots).has(id))).toBe(true);
+    // unseen higher-topic items are not introduced while another topic is in focus
+    expect(slots.filter((s) => s.introduce).every((s) => !words2.includes(s.itemId))).toBe(true);
+  });
+
+  it('topic focus: picking a later topic introduces its words right away', () => {
+    const slots = composeRound(progress([], 3), content, now, seeded(2), true);
+    const intro = slots.filter((s) => s.introduce).map((s) => s.itemId);
+    expect(intro.length).toBeGreaterThan(0);
+    expect(intro.every((id) => content.levels[2].words.some((w) => w.id === id))).toBe(true);
+  });
+
   it('returns [] when nothing is schedulable', () => {
     const p = progress([...words1, 'p1-it-is-a'].map((id) => seen(id, { notBeforeRound: 9 })), 1, 3);
     expect(composeRound(p, content, now, seeded(1), true)).toEqual([]);

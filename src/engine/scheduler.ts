@@ -255,9 +255,11 @@ export function composeRound(
   const items = materializeItems(p, content);
   const games = new Map<string, GameId[]>();
   const all: Cand[] = [];
+  // currentLevel is the topic in focus: its items (and lower levels') may be introduced; items of
+  // higher topics take part only once seen (review), so switching topics never loses them.
   for (const e of contentIndex(content)) {
     const state = items[e.id];
-    if (!state || e.level > p.currentLevel) continue;
+    if (!state || (e.level > p.currentLevel && !state.seen)) continue;
     all.push({ ...e, state });
     games.set(e.id, gamesFor(e, content, audioAvailable));
   }

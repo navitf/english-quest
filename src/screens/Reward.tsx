@@ -6,14 +6,14 @@ import type { RewardInfo } from './round-finish';
 
 interface Props {
   reward: RewardInfo;
-  /** The (new) current level, shown in the level-up banner. */
-  level: number;
+  /** Name of the topic now in focus after the round, shown in the topic-complete banner. */
+  nextTopic: string;
   audio: AudioProvider;
   onPlayAgain: () => void;
   onHome: () => void;
 }
 
-export function Reward({ reward, level, audio, onPlayAgain, onHome }: Props) {
+export function Reward({ reward, nextTopic, audio, onPlayAgain, onHome }: Props) {
   useEffect(() => {
     void audio.speak('Great job!');
   }, []);
@@ -23,7 +23,7 @@ export function Reward({ reward, level, audio, onPlayAgain, onHome }: Props) {
     <div class="reward">
       {reward.leveledUp && (
         <div class="reward-levelup" role="status">
-          Level up! Level {level}
+          Topic complete! Next: {nextTopic}
         </div>
       )}
       <div class="reward-stars">

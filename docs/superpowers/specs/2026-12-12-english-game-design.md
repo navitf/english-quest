@@ -226,8 +226,14 @@ Difficulty within a task adapts by **mode**:
 A wrong answer drops the item's mode one step for its next appearance; two
 consecutive right answers raise it.
 
-Level unlock: when ≥ 80% of the level's items have strength ≥ 0.7, the next
-level unlocks with a celebration. Items never leave the review pool.
+Topics (levels) are all open from the start: the home screen shows a card per
+topic and she chooses which one is in focus; new words come from the focused
+topic, and words from other topics she has already seen keep coming back for
+review. A topic counts as complete when every item has been seen and ≥ 80%
+have strength ≥ 0.7; completing the focused topic celebrates and moves the
+focus to the next one, but she can switch back any time. Items never leave
+the review pool. (Changed 2026-12-12 at the parent's request: the child
+should be able to switch topics and advance herself.)
 
 ### Parent view
 

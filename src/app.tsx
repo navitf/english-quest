@@ -128,8 +128,10 @@ function MainApp() {
       return (
         <Home
           progress={progress}
+          content={content}
           audio={audio}
           onPlay={() => setScreen('round')}
+          onPickTopic={(level) => setProgress({ ...progress, currentLevel: level })}
           onParentGate={() => setScreen('gate')}
           onMoveItem={(id, x, y) => setProgress({ ...progress, room: { ...progress.room, [id]: { x, y } } })}
         />
@@ -152,7 +154,7 @@ function MainApp() {
       return (
         <Reward
           reward={reward}
-          level={progress.currentLevel}
+          nextTopic={content.levels.find((l) => l.level === progress.currentLevel)?.name ?? ''}
           audio={audio}
           onPlayAgain={() => setScreen('round')}
           onHome={() => setScreen('home')}

@@ -40,8 +40,24 @@ describe('Home', () => {
   const progress = { ...defaultProgress(1), companion: { kind: 'fox' as const, name: 'Rosie' }, stars: 17 };
   const home = (available: boolean) =>
     render(
-      <Home progress={progress} audio={audio(available)} onPlay={() => {}} onParentGate={() => {}} onMoveItem={() => {}} />,
+      <Home
+        progress={progress}
+        content={rawContent as unknown as Content}
+        audio={audio(available)}
+        onPlay={() => {}}
+        onPickTopic={() => {}}
+        onParentGate={() => {}}
+        onMoveItem={() => {}}
+      />,
     );
+
+  it('shows every topic as a card, with the focused one selected', () => {
+    const html = home(true);
+    const levels = (rawContent as unknown as Content).levels;
+    for (const l of levels) expect(html).toContain(l.name);
+    expect(html.match(/class="topic selected"/g)).toHaveLength(1);
+    expect(html.match(/class="topic( selected)?( done)?"/g)).toHaveLength(levels.length);
+  });
 
   it('renders the companion name, star count and a Play button', () => {
     const html = home(true);
@@ -62,7 +78,7 @@ describe('Reward', () => {
     render(
       <Reward
         reward={{ starsEarned, unlockedNow, leveledUp }}
-        level={2}
+        nextTopic="Colors"
         audio={audio(true)}
         onPlayAgain={() => {}}
         onHome={() => {}}
@@ -84,10 +100,10 @@ describe('Reward', () => {
     expect(html).toContain('New!');
   });
 
-  it('shows Level up! only when leveledUp', () => {
-    expect(reward(null, true)).toContain('Level up!');
-    expect(reward(null, true)).toContain('Level 2');
-    expect(reward(null, false)).not.toContain('Level up!');
+  it('shows Topic complete! only when leveledUp', () => {
+    expect(reward(null, true)).toContain('Topic complete!');
+    expect(reward(null, true)).toContain('Colors');
+    expect(reward(null, false)).not.toContain('Topic complete!');
   });
 });
 

@@ -327,6 +327,64 @@ button {
   color: #5b6657;
 }
 
+/* Topic picker on the home screen */
+.topics {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.topic {
+  position: relative;
+  min-width: 120px;
+  min-height: 96px;
+  padding: 8px 12px 14px;
+  border: 3px solid #bfd3b8;
+  border-radius: 18px;
+  background: #ffffff;
+  color: #243027;
+  font-family: Fredoka, Nunito, system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.topic.selected {
+  border-color: #2f8f5b;
+  background: #e3f2e8;
+}
+
+.topic-emoji {
+  font-size: 32px;
+}
+
+.topic-bar {
+  width: 80%;
+  height: 8px;
+  border-radius: 4px;
+  background: #e2e8df;
+  overflow: hidden;
+}
+
+.topic-fill {
+  display: block;
+  height: 100%;
+  background: #2f8f5b;
+}
+
+.topic-done {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  color: #2f8f5b;
+  font-size: 20px;
+}
+
 /* Games (picture match, word match, hear and tap) */
 .game {
   height: 100%;
