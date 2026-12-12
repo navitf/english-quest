@@ -192,6 +192,17 @@ function hangman(slot: Slot, content: Content): Task {
   };
 }
 
+/** The word's letters jumbled in the bag: never in spelling order (rotate when every shuffle collides). */
+function unscramble(slot: Slot, content: Content, rnd: Rnd): Task {
+  const word = findWord(content, slot.itemId.replace(/^spell:/, ''));
+  const chars = word.en.split('');
+  const inOrder = (t: string[]) => t.join('') === word.en;
+  let letters = shuffle(chars, rnd);
+  for (let i = 0; i < 50 && inOrder(letters); i++) letters = shuffle(chars, rnd);
+  if (inOrder(letters)) letters = [...chars.slice(1), chars[0]];
+  return { game: 'unscramble', itemId: slot.itemId, word, cue: { image: word.image }, letters, he: wordGloss(word) };
+}
+
 export function buildTask(
   slot: Slot,
   content: Content,
@@ -210,5 +221,7 @@ export function buildTask(
       return buildSentence(slot, content, seen, rnd);
     case 'balloon-hangman':
       return hangman(slot, content);
+    case 'unscramble':
+      return unscramble(slot, content, rnd);
   }
 }

@@ -35,6 +35,7 @@ const WEAK = 0.4;
 const WEAK_LIMIT = 3;
 const SPELLING_READY = 0.6;
 const WORD_GAMES: GameId[] = ['picture-match', 'word-match', 'hear-and-tap'];
+const SPELLING_GAMES: GameId[] = [HANGMAN, 'unscramble'];
 
 interface Entry {
   id: string;
@@ -78,7 +79,7 @@ function gamesFor(e: Entry, content: Content, audioAvailable: boolean): GameId[]
     e.kind === 'pattern'
       ? ['build-sentence']
       : e.kind === 'spelling'
-        ? ['balloon-hangman']
+        ? SPELLING_GAMES
         : WORD_GAMES.filter((g) => audioAvailable || g !== 'hear-and-tap');
   return wanted.filter((g) => allowed.includes(g));
 }
@@ -141,7 +142,8 @@ interface Pending {
  * Priority-ordered slot list: chosen items (new ones as introduce + one task), then, while the
  * round is short and `taskCap` allows, a cycling fill. Caps: `taskCap` task slots per item
  * (introduce slots not counted) and MAX_HANGMAN hangman task slots. Games are provisional here
- * (only hangman matters for ordering); `assignGames` picks them after ordering.
+ * (only hangman matters for ordering: an item that may play it holds it while under the cap);
+ * `assignGames` picks them after ordering.
  */
 function baseSequence(
   chosen: Cand[],
@@ -157,7 +159,7 @@ function baseSequence(
     if (n(c.id) + 1 > taskCap) return null;
     const opts = options.get(c.id)!.filter((g) => g !== HANGMAN || hangman < MAX_HANGMAN);
     if (opts.length === 0) return null;
-    const game = opts.includes(HANGMAN) && opts.length === 1 ? HANGMAN : opts.find((g) => g !== HANGMAN)!;
+    const game = opts.includes(HANGMAN) ? HANGMAN : opts[0];
     if (game === HANGMAN) hangman++;
     perItem.set(c.id, n(c.id) + 1);
     return { item: c, introduce: false, game };
@@ -306,16 +308,17 @@ export function composeRound(
 }
 
 /**
- * Final games in slot order: hangman stays where placed; otherwise a game different from the
- * item's previous slot where possible, least used in the round so far, ties random.
+ * Final games in slot order: hangman is only ever chosen where it was placed (so the cap and
+ * spacing hold), and such a slot may switch to another spelling game; every slot picks a game
+ * different from the item's previous slot where possible, least used in the round so far, ties random.
  */
 function assignGames(ordered: Pending[], options: Map<string, GameId[]>, rnd: () => number): Slot[] {
   const used = new Map<GameId, number>();
   const last = new Map<string, GameId>();
   return ordered.map(({ item, introduce, game: provisional }) => {
     let game = provisional;
-    if (!introduce && provisional !== HANGMAN) {
-      const opts = options.get(item.id)!.filter((g) => g !== HANGMAN);
+    if (!introduce) {
+      const opts = options.get(item.id)!.filter((g) => g !== HANGMAN || provisional === HANGMAN);
       const fresher = opts.filter((g) => g !== last.get(item.id));
       const pool0 = fresher.length > 0 ? fresher : opts;
       const least = Math.min(...pool0.map((g) => used.get(g) ?? 0));

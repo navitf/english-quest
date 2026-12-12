@@ -24,7 +24,8 @@ export type Task =
       he: string;
     }
   | { game: 'build-sentence'; itemId: string; sentence: Sentence; tiles: string[]; speak: string; he: string }
-  | { game: 'balloon-hangman'; itemId: string; word: Word; cue: Cue; maxMisses: 6; he: string };
+  | { game: 'balloon-hangman'; itemId: string; word: Word; cue: Cue; maxMisses: 6; he: string }
+  | { game: 'unscramble'; itemId: string; word: Word; cue: Cue; letters: string[]; he: string };
 
 export interface GameProps {
   task: Task;

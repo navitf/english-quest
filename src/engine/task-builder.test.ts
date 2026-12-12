@@ -79,9 +79,31 @@ describe('buildTask', () => {
     expect(t.word.en).toMatch(/^[a-z]+$/);
     expect(t.maxMisses).toBe(6);
   });
+  it('unscramble letters are a shuffled permutation of the word, never in order', () => {
+    const stub = { ...c.levels[0].words[0], id: 'zz-up', en: 'up', he: 'למעלה', pos: 'adj' as const };
+    const withStub: Content = { ...c, levels: [{ ...c.levels[0], words: [...c.levels[0].words, stub] }, ...c.levels.slice(1)] };
+    for (const id of ['cat', 'banana', 'zz-up', 'run']) {
+      for (let s = 0; s < 20; s++) {
+        const t = buildTask(slot({ itemId: `spell:${id}`, kind: 'spelling', game: 'unscramble' }), withStub, seen, seeded(s), true);
+        if (t.game !== 'unscramble') throw new Error();
+        expect(t.itemId).toBe(`spell:${id}`);
+        expect(t.word.id).toBe(id);
+        expect(t.cue).toEqual({ image: t.word.image });
+        expect([...t.letters].sort()).toEqual(t.word.en.split('').sort());
+        expect(t.letters.join('')).not.toBe(t.word.en);
+        expect(t.he).toBe(wordGloss(t.word));
+      }
+    }
+  });
+  it('unscramble glosses verbs by the infinitive', () => {
+    const t = buildTask(slot({ itemId: 'spell:run', kind: 'spelling', game: 'unscramble' }), c, seen, seeded(1), true);
+    if (t.game !== 'unscramble') throw new Error();
+    expect(t.he).toBe('לרוץ');
+  });
   it('buildTask throws on an unknown id', () => {
     expect(() => buildTask(slot({ itemId: 'nope' }), c, seen, seeded(1), true)).toThrow(/nope/);
     expect(() => buildTask(slot({ itemId: 'spell:nope', game: 'balloon-hangman' }), c, seen, seeded(1), true)).toThrow(/nope/);
+    expect(() => buildTask(slot({ itemId: 'spell:nope', game: 'unscramble' }), c, seen, seeded(1), true)).toThrow(/nope/);
     expect(() => buildTask(slot({ itemId: 'pnope', game: 'build-sentence' }), c, seen, seeded(1), true)).toThrow(/pnope/);
   });
 

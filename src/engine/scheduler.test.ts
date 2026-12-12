@@ -195,7 +195,7 @@ describe('composeRound', () => {
       expect(spelling.length).toBeGreaterThan(0);
       for (const s of spelling) {
         expect(s.itemId).toBe(spellingId('cat'));
-        expect(s.game).toBe('balloon-hangman');
+        if (!s.introduce) expect(['balloon-hangman', 'unscramble']).toContain(s.game);
       }
       expect(slots.some((s) => s.game === 'balloon-hangman' && s.itemId !== spellingId('cat'))).toBe(false);
     }
@@ -224,7 +224,7 @@ describe('composeRound', () => {
     const slots = composeRound(mixed, content, now, seeded(5), true);
     for (const s of slots) {
       if (s.kind === 'pattern') expect(s.game).toBe('build-sentence');
-      if (s.kind === 'spelling') expect(s.game).toBe('balloon-hangman');
+      if (s.kind === 'spelling' && !s.introduce) expect(['balloon-hangman', 'unscramble']).toContain(s.game);
       if (s.kind === 'word') expect(['picture-match', 'word-match', 'hear-and-tap']).toContain(s.game);
     }
   });
@@ -351,6 +351,25 @@ describe('composeRound', () => {
       expectCaps(slots);
       expectNoTriples(slots);
     }
+  });
+
+  it('spelling items alternate balloon-hangman and unscramble; hangman stays capped', () => {
+    const p = progress([
+      ...[...words1, 'p1-it-is-a'].map((id) => seen(id, { strength: 0.9 })),
+      ...words1.map((id) => seen(spellingId(id), { strength: 0.3, due: now - 1 })),
+    ]);
+    const games = new Set<string>();
+    for (let seed = 0; seed < 30; seed++) {
+      const slots = composeRound(p, content, now, seeded(seed), true);
+      for (const s of slots) if (s.kind === 'spelling' && !s.introduce) {
+        expect(['balloon-hangman', 'unscramble']).toContain(s.game);
+        games.add(s.game);
+      }
+      for (const s of slots) if (s.kind !== 'spelling') expect(s.game).not.toBe('unscramble');
+      expect(slots.filter((s) => s.game === 'balloon-hangman').length).toBeLessThanOrEqual(3);
+      expectCaps(slots);
+    }
+    expect(games).toEqual(new Set(['balloon-hangman', 'unscramble']));
   });
 
   it('a pool of >= 6 items gives every item exactly one task slot', () => {

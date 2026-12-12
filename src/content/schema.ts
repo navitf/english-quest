@@ -45,7 +45,8 @@ export type GameId =
   | 'word-match'
   | 'hear-and-tap'
   | 'build-sentence'
-  | 'balloon-hangman';
+  | 'balloon-hangman'
+  | 'unscramble';
 export interface Level {
   level: number;
   name: string;
