@@ -1,5 +1,5 @@
 {
-  "version": 9146304,
+  "version": 2404255118,
   "levels": [
     {
       "level": 1,
@@ -12,7 +12,8 @@
         "sentence-pick",
         "balloon-hangman",
         "unscramble",
-        "feed"
+        "feed",
+        "memory"
       ],
       "mixWith": [
         2
@@ -186,7 +187,8 @@
         "sentence-pick",
         "balloon-hangman",
         "unscramble",
-        "feed"
+        "feed",
+        "memory"
       ],
       "mixWith": [
         1,
@@ -323,7 +325,8 @@
         "sentence-pick",
         "balloon-hangman",
         "unscramble",
-        "feed"
+        "feed",
+        "memory"
       ],
       "mixWith": [
         2
@@ -482,7 +485,8 @@
         "sentence-pick",
         "balloon-hangman",
         "unscramble",
-        "feed"
+        "feed",
+        "memory"
       ],
       "mixWith": [],
       "words": [
@@ -668,7 +672,8 @@
         "sentence-pick",
         "balloon-hangman",
         "unscramble",
-        "feed"
+        "feed",
+        "memory"
       ],
       "mixWith": [
         1,
@@ -839,7 +844,8 @@
         "sentence-pick",
         "balloon-hangman",
         "unscramble",
-        "feed"
+        "feed",
+        "memory"
       ],
       "mixWith": [
         1,
@@ -1046,7 +1052,8 @@
         "sentence-pick",
         "balloon-hangman",
         "unscramble",
-        "feed"
+        "feed",
+        "memory"
       ],
       "mixWith": [
         1,
@@ -1196,7 +1203,8 @@
         "sentence-pick",
         "balloon-hangman",
         "unscramble",
-        "feed"
+        "feed",
+        "memory"
       ],
       "mixWith": [
         5,
@@ -1377,7 +1385,8 @@
         "sentence-pick",
         "balloon-hangman",
         "unscramble",
-        "feed"
+        "feed",
+        "memory"
       ],
       "mixWith": [
         1,

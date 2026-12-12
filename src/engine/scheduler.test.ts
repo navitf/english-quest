@@ -234,7 +234,7 @@ describe('composeRound', () => {
       if (s.kind === 'pattern') expect(['build-sentence', 'sentence-pick']).toContain(s.game);
       if (s.kind === 'pattern' && s.introduce) expect(s.game).toBe('build-sentence');
       if (s.kind === 'spelling' && !s.introduce) expect(['balloon-hangman', 'unscramble']).toContain(s.game);
-      if (s.kind === 'word') expect(['picture-match', 'word-match', 'hear-and-tap', 'feed']).toContain(s.game);
+      if (s.kind === 'word') expect(['picture-match', 'word-match', 'hear-and-tap', 'feed', 'memory']).toContain(s.game);
     }
   });
 
@@ -446,4 +446,16 @@ describe('gamesFor (new games)', () => {
     }
     expect(saw).toBe(true);
   });
+
+  it('memory: word items whose level has >= 3 seen words (the item itself counts once seen)', () => {
+    const lvl1 = (ids: string[]) => new Set(ids);
+    expect(gamesFor(word('cat'), content, true, lvl1(['dog', 'bird']))).toContain('memory');
+    expect(gamesFor(word('cat'), content, true, lvl1(['cat', 'dog', 'bird']))).toContain('memory');
+    expect(gamesFor(word('cat'), content, true, lvl1(['cat', 'dog']))).not.toContain('memory');
+    expect(gamesFor(word('cat'), content, true, lvl1(['dog', 'red', 'blue', 'apple']))).not.toContain('memory');
+    expect(gamesFor(word('cat'), content, false, lvl1(['dog', 'bird']))).toContain('memory');
+    expect(gamesFor(spell('cat'), content, true, all)).not.toContain('memory');
+    expect(gamesFor(word('red'), content, true, all)).toContain('memory');
+  });
 });
+

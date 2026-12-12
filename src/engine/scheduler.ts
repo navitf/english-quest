@@ -36,7 +36,7 @@ const WEAK = 0.4;
 const WEAK_LIMIT = 3;
 const SPELLING_READY = 0.6;
 /** picture-match first: a new word's introduce slot uses it. */
-const WORD_GAMES: GameId[] = ['picture-match', 'word-match', 'hear-and-tap', 'feed'];
+const WORD_GAMES: GameId[] = ['picture-match', 'word-match', 'hear-and-tap', 'feed', 'memory'];
 /** Games that only work when the prompt can be heard. */
 const AUDIO_ONLY: GameId[] = ['hear-and-tap', 'sentence-pick', 'feed'];
 const SPELLING_GAMES: GameId[] = [HANGMAN, 'unscramble'];
@@ -89,15 +89,23 @@ const multiSlot = (patternId: string, content: Content) =>
     .find((p) => p.id === patternId)
     ?.templates.every((t) => Object.keys(t.slots).length >= 2) === true;
 
-/** The games item `e` may play: its kind's games allowed by its level, minus audio-only ones without audio. */
+/** Memory needs 3 pairs from the word's level: the word itself (seen by its task) and 2 other seen words. */
+const MEMORY_MIN_SEEN = 3;
+
+/**
+ * The games item `e` may play: its kind's games allowed by its level, minus audio-only ones without
+ * audio, with per-game rules (feed: feedable nouns; memory: enough seen words in the level).
+ */
 export function gamesFor(e: Entry, content: Content, audioAvailable: boolean, seen: ReadonlySet<string>): GameId[] {
-  void seen;
-  const allowed = content.levels.find((l) => l.level === e.level)?.games ?? [];
+  const level = content.levels.find((l) => l.level === e.level);
+  const allowed = level?.games ?? [];
+  const seenInLevel = () => 1 + (level?.words.filter((w) => w.id !== e.id && seen.has(w.id)).length ?? 0);
   const word = e.kind === 'word' ? content.levels.flatMap((l) => l.words).find((w) => w.id === e.id) : undefined;
   const fits = (g: GameId) => {
     if (!audioAvailable && AUDIO_ONLY.includes(g)) return false;
     if (g === 'sentence-pick') return multiSlot(e.id, content);
     if (g === 'feed') return word !== undefined && feedable(word);
+    if (g === 'memory') return seenInLevel() >= MEMORY_MIN_SEEN;
     return true;
   };
   const wanted = e.kind === 'pattern' ? PATTERN_GAMES : e.kind === 'spelling' ? SPELLING_GAMES : WORD_GAMES;

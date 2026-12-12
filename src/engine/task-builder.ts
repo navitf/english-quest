@@ -367,6 +367,29 @@ function feed(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task {
   };
 }
 
+/**
+ * Memory pairs: the word plus other SEEN words of its level or lower (same level first), 3 pairs
+ * (4 in mode 2; fewer only when she has not seen enough words). Each word gives a picture card and
+ * a word card; pictures and spellings are all different.
+ */
+function memory(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task {
+  const word = findWord(content, slot.itemId);
+  const nPairs = slot.mode === 2 ? 4 : 3;
+  const picked: Word[] = [word];
+  for (const w of fillers(word, content, seen, rnd, (x) => seen.has(x.id))) {
+    if (picked.length === nPairs) break;
+    if (picked.some((p) => p.image === w.image || p.en.toLowerCase() === w.en.toLowerCase())) continue;
+    picked.push(w);
+  }
+  const cards = shuffle(
+    picked.flatMap((w) =>
+      (['picture', 'word'] as const).map((face) => ({ wordId: w.id, en: w.en, face, cue: { image: w.image } as Cue })),
+    ),
+    rnd,
+  );
+  return { game: 'memory', itemId: slot.itemId, word, cards, speak: word.en, he: wordGloss(word) };
+}
+
 export function buildTask(
   slot: Slot,
   content: Content,
@@ -391,5 +414,7 @@ export function buildTask(
       return unscramble(slot, content, rnd);
     case 'feed':
       return feed(slot, content, seen, rnd);
+    case 'memory':
+      return memory(slot, content, seen, rnd);
   }
 }

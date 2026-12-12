@@ -8,6 +8,7 @@ import { buildTask } from '../engine/task-builder';
 import { BalloonHangman, type BalloonHangmanTask } from './BalloonHangman';
 import { BuildSentence, type BuildSentenceTask } from './BuildSentence';
 import { Feed, type FeedTask } from './Feed';
+import { Memory, type MemoryTask } from './MemoryPairs';
 import { HearAndTap, type HearAndTapTask } from './HearAndTap';
 import { PictureMatch, type PictureMatchTask } from './PictureMatch';
 import { SentencePick, type SentencePickTask } from './SentencePick';
@@ -185,6 +186,22 @@ describe('Feed', () => {
   it('defaults to the cat companion when none is given', () => {
     const t = task({ game: 'feed', itemId: 'cat' }) as FeedTask;
     expect(render(<Feed {...base} task={t} />)).toContain('companion-cat.svg');
+  });
+});
+
+describe('Memory', () => {
+  it('renders 6 (modes 0-1) or 8 (mode 2) face-down cards with no word or picture showing', () => {
+    for (const [mode, n] of [[0, 6], [1, 6], [2, 8]] as const) {
+      const t = task({ game: 'memory', itemId: 'dog', mode }) as MemoryTask;
+      const html = render(<Memory {...base} task={t} />);
+      expect(count(html, /class="memory-card/g)).toBe(n);
+      expect(html).toContain(`memory-board cards-${n}`);
+      for (const k of t.cards) expect(html).not.toContain(`>${k.en}<`);
+      expect(html).not.toContain('<img');
+      expect(html).toContain('aria-label="hint"');
+      expect(html).not.toContain(t.he);
+      expect(html).not.toMatch(/game over/i);
+    }
   });
 });
 

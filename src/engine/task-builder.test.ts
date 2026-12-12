@@ -517,4 +517,59 @@ describe('buildTask', () => {
       }
     });
   });
+
+  describe('memory', () => {
+    const words = c.levels.flatMap((l) => l.words);
+    const byId = new Map(words.map((w) => [w.id, w]));
+    const memTask = (itemId: string, mode: 0 | 1 | 2, sd: number, seenSet: Set<string> = seen) => {
+      const t = buildTask(slot({ itemId, game: 'memory', mode }), c, seenSet, seeded(sd), true);
+      if (t.game !== 'memory') throw new Error(t.game);
+      return t;
+    };
+    it('modes 0-1: 3 pairs (6 cards); mode 2: 4 pairs (8 cards); each pair = picture card + word card', () => {
+      for (const [mode, pairs] of [[0, 3], [1, 3], [2, 4]] as const) {
+        for (let sd = 0; sd < 10; sd++) {
+          for (const id of ['dog', 'red', 'run', 'monday', 'park']) {
+            const t = memTask(id, mode, sd);
+            expect(t.cards).toHaveLength(pairs * 2);
+            const ids = new Set(t.cards.map((k) => k.wordId));
+            expect(ids.size).toBe(pairs);
+            expect(ids.has(id)).toBe(true);
+            for (const wid of ids) {
+              const two = t.cards.filter((k) => k.wordId === wid);
+              expect(two.map((k) => k.face).sort()).toEqual(['picture', 'word']);
+              const w = byId.get(wid)!;
+              for (const k of two) {
+                expect(k.en).toBe(w.en);
+                expect(k.cue.image).toBe(w.image);
+              }
+              expect(w.level).toBeLessThanOrEqual(byId.get(id)!.level);
+            }
+            // pictures and words are all different
+            const pics = t.cards.filter((k) => k.face === 'picture').map((k) => k.cue.image);
+            expect(new Set(pics).size).toBe(pairs);
+            const ens = t.cards.filter((k) => k.face === 'word').map((k) => k.en.toLowerCase());
+            expect(new Set(ens).size).toBe(pairs);
+            expect(t.speak).toBe(byId.get(id)!.en);
+            expect(t.he).toBe(wordGloss(byId.get(id)!));
+          }
+        }
+      }
+    });
+    it('uses only seen words besides the target, same level first', () => {
+      const few = new Set(['dog', 'cat', 'bird', 'red', 'blue']);
+      for (let sd = 0; sd < 20; sd++) {
+        const t = memTask('dog', 2, sd, few);
+        for (const k of t.cards) expect(few.has(k.wordId), k.wordId).toBe(true);
+        const t0 = memTask('dog', 0, sd, few);
+        expect(new Set(t0.cards.map((k) => k.wordId))).toEqual(new Set(['dog', 'cat', 'bird']));
+      }
+    });
+    it('cards are shuffled (the pair is not always side by side)', () => {
+      const firsts = new Set<string>();
+      for (let sd = 0; sd < 20; sd++) firsts.add(memTask('dog', 0, sd).cards.map((k) => `${k.wordId}:${k.face}`).join(','));
+      expect(firsts.size).toBeGreaterThan(5);
+    });
+  });
 });
+

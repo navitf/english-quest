@@ -33,7 +33,7 @@ describe('content', () => {
   });
 
   it('every level lists the new games', () => {
-    for (const l of c.levels) for (const g of ['feed'] as const) expect(l.games, `L${l.level}`).toContain(g);
+    for (const l of c.levels) for (const g of ['feed', 'memory'] as const) expect(l.games, `L${l.level}`).toContain(g);
   });
 
   it('ids are unique across levels', () => {

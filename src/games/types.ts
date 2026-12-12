@@ -52,6 +52,15 @@ export type Task =
       /** What is spoken when the right item glows after a wrong tap: "red apple". */
       answerText: string;
       he: string;
+    }
+  | {
+      game: 'memory';
+      itemId: string;
+      word: Word;
+      /** Shuffled cards: per word one picture card and one word card (English only). */
+      cards: { wordId: string; en: string; face: 'picture' | 'word'; cue: Cue }[];
+      speak: string;
+      he: string;
     };
 
 export interface GameProps {

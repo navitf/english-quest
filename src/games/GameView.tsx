@@ -2,6 +2,7 @@ import { BalloonHangman } from './BalloonHangman';
 import { BuildSentence } from './BuildSentence';
 import { Feed } from './Feed';
 import { HearAndTap } from './HearAndTap';
+import { Memory } from './MemoryPairs';
 import { PictureMatch } from './PictureMatch';
 import { SentencePick } from './SentencePick';
 import type { GameProps } from './types';
@@ -27,5 +28,7 @@ export function GameView({ task, ...props }: GameProps) {
       return <Unscramble {...props} task={task} />;
     case 'feed':
       return <Feed {...props} task={task} />;
+    case 'memory':
+      return <Memory {...props} task={task} />;
   }
 }
