@@ -83,4 +83,26 @@ describe('buildTask', () => {
     expect(() => buildTask(slot({ itemId: 'spell:nope', game: 'balloon-hangman' }), c, seen, seeded(1))).toThrow(/nope/);
     expect(() => buildTask(slot({ itemId: 'pnope', game: 'build-sentence' }), c, seen, seeded(1))).toThrow(/pnope/);
   });
+
+  it('hear-and-tap with no seen adjective falls back to the plain noun form', () => {
+    const nounsOnly = new Set(ids.filter((id) => c.levels.flatMap((l) => l.words).find((w) => w.id === id)!.pos === 'noun'));
+    for (let s = 0; s < 20; s++) {
+      const t = buildTask(slot({ itemId: 'apple', game: 'hear-and-tap', mode: 1 }), c, nounsOnly, seeded(s));
+      if (t.game !== 'hear-and-tap') throw new Error();
+      expect(t.sentence).toBe('Tap the apple.');
+      expect(t.objects.some((o) => o.cue.tint)).toBe(false);
+      expect(t.objects.filter((o) => o.correct)).toHaveLength(1);
+    }
+  });
+  it('hear-and-tap tints only with a seen adjective', () => {
+    const nouns = ids.filter((id) => c.levels.flatMap((l) => l.words).find((w) => w.id === id)!.pos === 'noun');
+    const one = new Set([...nouns, 'red']);
+    const red = c.levels.flatMap((l) => l.words).find((w) => w.id === 'red')!.image.replace('swatch:', '');
+    for (let s = 0; s < 20; s++) {
+      const t = buildTask(slot({ itemId: 'apple', game: 'hear-and-tap', mode: 1 }), c, one, seeded(s));
+      if (t.game !== 'hear-and-tap') throw new Error();
+      expect(t.sentence).toBe('Tap the red apple.');
+      expect(t.objects.find((o) => o.correct)!.cue.tint).toBe(red);
+    }
+  });
 });

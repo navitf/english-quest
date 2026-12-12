@@ -80,10 +80,10 @@ function hearAndTapAdjective(slot: Slot, adj: Word, content: Content, rnd: Rnd):
   };
 }
 
-function hearAndTapNoun(slot: Slot, noun: Word, content: Content, rnd: Rnd): Task {
+function hearAndTapNoun(slot: Slot, noun: Word, content: Content, seen: Set<string>, rnd: Rnd): Task {
   const words = allWords(content);
   const nouns = words.filter((w) => w.pos === 'noun' && w.level <= Math.max(noun.level, 1));
-  const adjs = words.filter((w) => w.pos === 'adj' && w.level <= 2);
+  const adjs = words.filter((w) => w.pos === 'adj' && w.level <= 2 && seen.has(w.id));
   const nDistract = slot.mode === 0 ? 3 : 4;
 
   if (noun.level >= 2 && adjs.length > 0) {
@@ -126,9 +126,9 @@ function hearAndTapNoun(slot: Slot, noun: Word, content: Content, rnd: Rnd): Tas
   };
 }
 
-function hearAndTap(slot: Slot, content: Content, rnd: Rnd): Task {
+function hearAndTap(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task {
   const word = findWord(content, slot.itemId);
-  return word.pos === 'adj' ? hearAndTapAdjective(slot, word, content, rnd) : hearAndTapNoun(slot, word, content, rnd);
+  return word.pos === 'adj' ? hearAndTapAdjective(slot, word, content, rnd) : hearAndTapNoun(slot, word, content, seen, rnd);
 }
 
 function buildSentence(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task {
@@ -169,7 +169,7 @@ export function buildTask(slot: Slot, content: Content, seen: Set<string>, rnd: 
     case 'word-match':
       return wordMatch(slot, content, rnd);
     case 'hear-and-tap':
-      return hearAndTap(slot, content, rnd);
+      return hearAndTap(slot, content, seen, rnd);
     case 'build-sentence':
       return buildSentence(slot, content, seen, rnd);
     case 'balloon-hangman':
