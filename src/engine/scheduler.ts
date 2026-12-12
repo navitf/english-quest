@@ -1,4 +1,4 @@
-import type { Content, GameId } from '../content/schema';
+import type { Content, GameId, Template } from '../content/schema';
 import { newItem } from './srs';
 import { shuffle } from './rng';
 import { feedable } from './word-rules';
@@ -36,12 +36,12 @@ const WEAK = 0.4;
 const WEAK_LIMIT = 3;
 const SPELLING_READY = 0.6;
 /** picture-match first: a new word's introduce slot uses it. */
-const WORD_GAMES: GameId[] = ['picture-match', 'word-match', 'hear-and-tap', 'feed', 'memory'];
+const WORD_GAMES: GameId[] = ['picture-match', 'word-match', 'hear-and-tap', 'feed', 'memory', 'parrot', 'planner'];
 /** Games that only work when the prompt can be heard. */
-const AUDIO_ONLY: GameId[] = ['hear-and-tap', 'sentence-pick', 'feed', 'type-word'];
+const AUDIO_ONLY: GameId[] = ['hear-and-tap', 'sentence-pick', 'feed', 'type-word', 'parrot', 'potion', 'detective', 'planner'];
 const SPELLING_GAMES: GameId[] = [HANGMAN, 'unscramble', 'type-word'];
 /** build-sentence first: a new pattern's introduce slot uses it. sentence-pick needs audio (the sentence is only heard). */
-const PATTERN_GAMES: GameId[] = ['build-sentence', 'sentence-pick'];
+const PATTERN_GAMES: GameId[] = ['build-sentence', 'sentence-pick', 'potion', 'detective', 'stones'];
 
 export interface Entry {
   id: string;
@@ -83,18 +83,31 @@ export function materializeItems(p: ProgressView, content: Content): Record<stri
  * sentence-pick only for patterns whose every template has >= 2 slots: with one slot ("It is a cat")
  * the picture alone gives the answer away.
  */
-const multiSlot = (patternId: string, content: Content) =>
-  content.levels
-    .flatMap((l) => l.patterns)
-    .find((p) => p.id === patternId)
-    ?.templates.every((t) => Object.keys(t.slots).length >= 2) === true;
+const multiSlot = (patternId: string, content: Content) => everyTemplate(patternId, content, (t) => Object.keys(t.slots).length >= 2);
+
+/** Whether pattern `patternId` exists and every one of its templates passes `ok`. */
+const everyTemplate = (patternId: string, content: Content, ok: (t: Template) => boolean): boolean => {
+  const p = content.levels.flatMap((l) => l.patterns).find((x) => x.id === patternId);
+  return p !== undefined && p.templates.every(ok);
+};
+
+/**
+ * Detective: a pictured subject (SUBJ) doing a VERB, so each suspect is a subject picture with a
+ * verb badge (p5, p6, p7, p9a, p9b). "On Monday I read" has no one to picture.
+ */
+const detectiveFits = (patternId: string, content: Content) =>
+  everyTemplate(patternId, content, (t) => 'SUBJ' in t.slots && 'VERB' in t.slots && Object.keys(t.slots).length >= 2);
+
+/** Stepping stones: past-tense stories ("Yesterday the dog walked"). */
+const pastTense = (patternId: string, content: Content) => everyTemplate(patternId, content, (t) => t.en.includes('{VERB+ed}'));
 
 /** Memory needs 3 pairs from the word's level: the word itself (seen by its task) and 2 other seen words. */
 const MEMORY_MIN_SEEN = 3;
 
 /**
  * The games item `e` may play: its kind's games allowed by its level, minus audio-only ones without
- * audio, with per-game rules (feed: feedable nouns; memory: enough seen words in the level).
+ * audio, with per-game rules (feed: feedable nouns; memory: enough seen words in the level; planner:
+ * days; potion: multi-slot patterns; detective: SUBJ + VERB patterns; stones: past-tense patterns).
  */
 export function gamesFor(e: Entry, content: Content, audioAvailable: boolean, seen: ReadonlySet<string>): GameId[] {
   const level = content.levels.find((l) => l.level === e.level);
@@ -106,6 +119,10 @@ export function gamesFor(e: Entry, content: Content, audioAvailable: boolean, se
     if (g === 'sentence-pick') return multiSlot(e.id, content);
     if (g === 'feed') return word !== undefined && feedable(word);
     if (g === 'memory') return seenInLevel() >= MEMORY_MIN_SEEN;
+    if (g === 'planner') return word?.tags?.includes('day') === true;
+    if (g === 'potion') return multiSlot(e.id, content);
+    if (g === 'detective') return detectiveFits(e.id, content);
+    if (g === 'stones') return pastTense(e.id, content);
     return true;
   };
   const wanted = e.kind === 'pattern' ? PATTERN_GAMES : e.kind === 'spelling' ? SPELLING_GAMES : WORD_GAMES;

@@ -8,7 +8,8 @@
     "build-sentence",
     "sentence-pick",
     "balloon-hangman",
-    "unscramble", "feed", "memory", "type-word"
+    "unscramble", "feed", "memory", "type-word",
+    "parrot", "potion", "detective", "stones", "planner"
   ],
   "mixWith": [],
   "words": [

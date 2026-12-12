@@ -1,5 +1,5 @@
 {
-  "version": 45466894,
+  "version": 3499980351,
   "levels": [
     {
       "level": 1,
@@ -14,7 +14,12 @@
         "unscramble",
         "feed",
         "memory",
-        "type-word"
+        "type-word",
+        "parrot",
+        "potion",
+        "detective",
+        "stones",
+        "planner"
       ],
       "mixWith": [
         2
@@ -190,7 +195,12 @@
         "unscramble",
         "feed",
         "memory",
-        "type-word"
+        "type-word",
+        "parrot",
+        "potion",
+        "detective",
+        "stones",
+        "planner"
       ],
       "mixWith": [
         1,
@@ -329,7 +339,12 @@
         "unscramble",
         "feed",
         "memory",
-        "type-word"
+        "type-word",
+        "parrot",
+        "potion",
+        "detective",
+        "stones",
+        "planner"
       ],
       "mixWith": [
         2
@@ -520,7 +535,12 @@
         "unscramble",
         "feed",
         "memory",
-        "type-word"
+        "type-word",
+        "parrot",
+        "potion",
+        "detective",
+        "stones",
+        "planner"
       ],
       "mixWith": [],
       "words": [
@@ -708,7 +728,12 @@
         "unscramble",
         "feed",
         "memory",
-        "type-word"
+        "type-word",
+        "parrot",
+        "potion",
+        "detective",
+        "stones",
+        "planner"
       ],
       "mixWith": [
         1,
@@ -881,7 +906,12 @@
         "unscramble",
         "feed",
         "memory",
-        "type-word"
+        "type-word",
+        "parrot",
+        "potion",
+        "detective",
+        "stones",
+        "planner"
       ],
       "mixWith": [
         1,
@@ -1090,7 +1120,12 @@
         "unscramble",
         "feed",
         "memory",
-        "type-word"
+        "type-word",
+        "parrot",
+        "potion",
+        "detective",
+        "stones",
+        "planner"
       ],
       "mixWith": [
         1,
@@ -1242,7 +1277,12 @@
         "unscramble",
         "feed",
         "memory",
-        "type-word"
+        "type-word",
+        "parrot",
+        "potion",
+        "detective",
+        "stones",
+        "planner"
       ],
       "mixWith": [
         5,
@@ -1425,7 +1465,12 @@
         "unscramble",
         "feed",
         "memory",
-        "type-word"
+        "type-word",
+        "parrot",
+        "potion",
+        "detective",
+        "stones",
+        "planner"
       ],
       "mixWith": [
         1,

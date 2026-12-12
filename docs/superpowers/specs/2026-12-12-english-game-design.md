@@ -115,6 +115,11 @@ Vocabulary
   apple!" (heard, not written); she taps the right one of 4 bobbing foods to
   feed it (one wrong item is the same food in another colour). Food words
   only; audio only.
+- **Simon the parrot** (delivered): the parrot says 2–4 words (by mode);
+  she taps their pictures (of 6) in the same order. A wrong tap makes the
+  parrot repeat once; a second one reveals the order. Audio only.
+- **Day planner** (delivered): "On Tuesday I swim." is heard; she taps the
+  day card (of all seven) the verb picture belongs on. Day words; audio only.
 
 Grammar / sentences
 - **Build the sentence**: drag word tiles into order to match a picture
@@ -123,11 +128,16 @@ Grammar / sentences
   pick the fix.
 - **Choose the form**: "Yesterday I ___ (walk / walked / walking) to
   school" with a picture cue of "yesterday".
-- **Potion mixing** (Wizard School): combine subject + verb + object
-  ingredients; the correct combination brews, wrong ones fizzle with a
-  gentle hint.
-- **Story tiles** (Demigod Camp): order 3–4 sentence tiles to tell a short
-  past-tense story shown in pictures.
+- **Potion mixing** (delivered): one shelf per sentence slot with three
+  picture bottles each; she picks the heard sentence's ingredients; the
+  correct combination brews, a wrong one fizzles and shows the right
+  bottles. Patterns with at least two slots; audio only.
+- **Detective** (delivered): six suspects (subject picture with verb and
+  place badges); she finds the one the heard sentence describes. Patterns
+  with a subject and a verb; audio only.
+- **Story stepping stones** (delivered, the "Story tiles" idea): three
+  pictures tell a past-tense story; she puts the three sentence tiles on
+  the river stones in picture order.
 
 Spelling
 - **Balloon hangman**: guess letters; each miss lets some air out of a

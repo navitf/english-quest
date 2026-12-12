@@ -231,14 +231,14 @@ describe('composeRound', () => {
   it('assigns games by kind', () => {
     const slots = composeRound(mixed, content, now, seeded(5), true);
     for (const s of slots) {
-      if (s.kind === 'pattern') expect(['build-sentence', 'sentence-pick']).toContain(s.game);
+      if (s.kind === 'pattern') expect(['build-sentence', 'sentence-pick', 'potion', 'detective', 'stones']).toContain(s.game);
       if (s.kind === 'pattern' && s.introduce) expect(s.game).toBe('build-sentence');
       if (s.kind === 'spelling' && !s.introduce) expect(['balloon-hangman', 'unscramble', 'type-word']).toContain(s.game);
-      if (s.kind === 'word') expect(['picture-match', 'word-match', 'hear-and-tap', 'feed', 'memory']).toContain(s.game);
+      if (s.kind === 'word') expect(['picture-match', 'word-match', 'hear-and-tap', 'feed', 'memory', 'parrot', 'planner']).toContain(s.game);
     }
   });
 
-  it('pattern items get build-sentence and sentence-pick with audio, only build-sentence without', () => {
+  it('pattern items get build-sentence, sentence-pick and potion with audio, only build-sentence without', () => {
     const games = (audio: boolean) => {
       const out = new Set<string>();
       for (let seed = 0; seed < 60; seed++)
@@ -246,7 +246,7 @@ describe('composeRound', () => {
       return out;
     };
     const withP2 = progress([...Object.values(mixed.items), seen('p2-the-noun-is-color', { strength: 0.3, due: now - 4 })], 2, 4);
-    expect([...games(true)].filter((g) => g.startsWith('p2')).sort()).toEqual(['p2-the-noun-is-color:build-sentence', 'p2-the-noun-is-color:sentence-pick']);
+    expect([...games(true)].filter((g) => g.startsWith('p2')).sort()).toEqual(['p2-the-noun-is-color:build-sentence', 'p2-the-noun-is-color:potion', 'p2-the-noun-is-color:sentence-pick']);
     expect([...games(false)].filter((g) => g.startsWith('p2'))).toEqual(['p2-the-noun-is-color:build-sentence']);
   });
 
@@ -477,5 +477,55 @@ describe('gamesFor (new games)', () => {
     }
     expect(saw).toBe(true);
   });
-});
 
+  const pattern = (id: string) => ({ id, kind: 'pattern' as const, level: content.levels.flatMap((l) => l.patterns).find((p) => p.id === id)!.level });
+  const allPatterns = content.levels.flatMap((l) => l.patterns).map((p) => p.id);
+  const allWords = content.levels.flatMap((l) => l.words);
+
+  it('parrot: every word item, only with audio; never patterns or spelling', () => {
+    for (const w of allWords) {
+      expect(gamesFor(word(w.id), content, true, all), w.id).toContain('parrot');
+      expect(gamesFor(word(w.id), content, false, all), w.id).not.toContain('parrot');
+    }
+    for (const id of allPatterns) expect(gamesFor(pattern(id), content, true, all)).not.toContain('parrot');
+    expect(gamesFor(spell('cat'), content, true, all)).not.toContain('parrot');
+  });
+
+  it('planner: day words only, only with audio', () => {
+    for (const w of allWords) {
+      const want = w.tags?.includes('day') === true;
+      expect(gamesFor(word(w.id), content, true, all).includes('planner'), w.id).toBe(want);
+      expect(gamesFor(word(w.id), content, false, all), w.id).not.toContain('planner');
+    }
+  });
+
+  it('potion: patterns whose every template has >= 2 slots, only with audio', () => {
+    const want = ['p2-the-noun-is-color', 'p4-he-she-likes', 'p5-can', 'p6-is-ing', 'p7-yesterday', 'p8-on-day-i', 'p9-adj-subj-ing-place', 'p9-yesterday-place'];
+    for (const id of allPatterns) {
+      expect(gamesFor(pattern(id), content, true, all).includes('potion'), id).toBe(want.includes(id));
+      expect(gamesFor(pattern(id), content, false, all), id).not.toContain('potion');
+    }
+  });
+
+  it('detective: patterns with a pictured subject and a VERB slot (p5, p6, p7, p9a, p9b), only with audio', () => {
+    const want = ['p5-can', 'p6-is-ing', 'p7-yesterday', 'p9-adj-subj-ing-place', 'p9-yesterday-place'];
+    for (const id of allPatterns) {
+      expect(gamesFor(pattern(id), content, true, all).includes('detective'), id).toBe(want.includes(id));
+      expect(gamesFor(pattern(id), content, false, all), id).not.toContain('detective');
+    }
+    for (const w of allWords) expect(gamesFor(word(w.id), content, true, all)).not.toContain('detective');
+  });
+
+  it('stones: past-tense patterns ({VERB+ed}) only; works without audio', () => {
+    const want = ['p7-yesterday', 'p9-yesterday-place'];
+    for (const id of allPatterns) {
+      expect(gamesFor(pattern(id), content, true, all).includes('stones'), id).toBe(want.includes(id));
+      expect(gamesFor(pattern(id), content, false, all).includes('stones'), id).toBe(want.includes(id));
+    }
+  });
+
+  it('pattern and word introduce slots still use build-sentence / picture-match first', () => {
+    expect(gamesFor(pattern('p7-yesterday'), content, true, all)[0]).toBe('build-sentence');
+    expect(gamesFor(word('monday'), content, true, all)[0]).toBe('picture-match');
+  });
+});
