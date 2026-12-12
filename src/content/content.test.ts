@@ -55,6 +55,22 @@ describe('content', () => {
     for (const w of words.filter((x) => x.level === 5)) expect(w.enEd, w.id).toBeUndefined();
   });
 
+  it('subjectTag is a valid tag on verbs only; level-6 fixes (wash, wave) are in', () => {
+    const PERSON_ONLY = ['read', 'cook', 'paint', 'talk', 'play', 'sing', 'wash', 'climb', 'laugh', 'smile', 'help'];
+    for (const w of words) {
+      if (w.subjectTag !== undefined) expect(w.pos, w.id).toBe('verb');
+      if (w.pos === 'verb') expect(w.subjectTag, w.id).toBe(PERSON_ONLY.includes(w.id) ? 'person' : undefined);
+    }
+    const byId = (id: string) => words.find((w) => w.id === id);
+    expect(byId('look')).toBeUndefined();
+    const wave = byId('wave')!;
+    expect([wave.en, wave.enS, wave.enIng, wave.enEd, wave.image]).toEqual(['wave', 'waves', 'waving', 'waved', 'emoji:1f44b']);
+    expect([wave.he, wave.heF, wave.heInf, wave.hePast, wave.hePastF]).toEqual(['מנופף', 'מנופפת', 'לנופף', 'נופף', 'נופפה']);
+    const wash = byId('wash')!;
+    expect([wash.he, wash.heF, wash.heInf, wash.hePast, wash.hePastF]).toEqual(['מתרחץ', 'מתרחצת', 'להתרחץ', 'התרחץ', 'התרחצה']);
+    expect(byId('friend')!.image).toBe('emoji:1f9d1-200d-1f91d-200d-1f9d1');
+  });
+
   it('tags are valid: animals and people are animate, people are also person, things untagged', () => {
     const TAGS = ['animate', 'person'];
     for (const w of words) {

@@ -13,6 +13,7 @@ export interface Word {
   heInf?: string; // verbs: infinitive ("לרוץ")
   hePast?: string; // verbs: past masculine (with enEd)
   hePastF?: string; // verbs: past feminine (with enEd)
+  subjectTag?: string; // verbs: the subject must carry this tag ("read" needs a person)
   hePlural?: string; // countable nouns
   plural?: string; // English irregular plural (e.g. "fish")
   countable?: boolean; // default true for nouns

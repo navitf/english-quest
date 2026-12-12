@@ -143,5 +143,18 @@ describe('sentencesFor', () => {
       expect(sentencesFor(pat('p7-yesterday'), c, 5)).toEqual([]);
       expect(sentencesFor(pat('p7-yesterday'), c, 6).length).toBeGreaterThan(0);
     });
+    it('person-only verbs never get a non-person subject', () => {
+      for (const id of ['p5-can', 'p6-is-ing', 'p7-yesterday']) {
+        for (const s of all(id)) {
+          const v = word(s.wordIds[1]);
+          if (v.subjectTag) expect(word(s.wordIds[0]).tags, s.text).toContain(v.subjectTag);
+        }
+      }
+      expect(find('p5-can', 'The fish can read.')).toBeUndefined();
+      expect(find('p6-is-ing', 'The cat is painting.')).toBeUndefined();
+      expect(find('p5-can', 'The dog can run.')).toBeDefined();
+      expect(find('p5-can', 'The girl can read.')!.he).toBe('הילדה יכולה לקרוא');
+      expect(find('p7-yesterday', 'Yesterday the dog waved.')).toBeDefined();
+    });
   });
 });

@@ -1,5 +1,6 @@
 import type { Content } from '../content/schema';
 import { bucketItems, type Bucket } from '../engine/buckets';
+import { wordGloss } from '../engine/task-builder';
 import { he } from '../i18n/he';
 import { lastNDays } from '../storage/play-log';
 import type { Progress } from '../storage/progress-store';
@@ -63,7 +64,7 @@ export function Parent({ progress, setProgress, content, onHome, onReset, today 
         <Button onClick={onHome}>{he.backToGame}</Button>
       </header>
       <p class="parent-level">{he.levelLabel(level.level, level.name)}</p>
-      <Buckets title={he.sectionWords} data={b.words} line={(w) => [w.en, w.he]} />
+      <Buckets title={he.sectionWords} data={b.words} line={(w) => [w.en, wordGloss(w)]} />
       <Buckets title={he.sectionPatterns} data={b.patterns} line={(p) => [p.name, p.heExplain]} />
       <Buckets title={he.sectionSpelling} data={b.spelling} line={(w) => [w.en]} />
       <section>

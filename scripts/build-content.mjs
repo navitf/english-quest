@@ -35,8 +35,9 @@ function validateWord(file, w, i, level) {
   if (w.pos === 'verb') {
     for (const k of ['enS', 'enIng', 'heF', 'heInf']) if (!isStr(w[k])) fail(file, `${f}.${k}`, 'is required for verbs');
     if (w.enEd !== undefined && !(isStr(w.hePast) && isStr(w.hePastF))) fail(file, `${f}.enEd`, 'requires hePast and hePastF');
+    if (w.subjectTag !== undefined && !TAGS.includes(w.subjectTag)) fail(file, `${f}.subjectTag`, `must be one of ${TAGS.join('/')}`);
   } else {
-    for (const k of ['enS', 'enIng', 'enEd', 'heInf', 'hePast', 'hePastF']) if (w[k] !== undefined) fail(file, `${f}.${k}`, 'is for verbs only');
+    for (const k of ['enS', 'enIng', 'enEd', 'heInf', 'hePast', 'hePastF', 'subjectTag']) if (w[k] !== undefined) fail(file, `${f}.${k}`, 'is for verbs only');
   }
   if ((w.hePast === undefined) !== (w.hePastF === undefined) || (w.hePast !== undefined && w.enEd === undefined))
     fail(file, `${f}.hePast`, 'hePast and hePastF go together with enEd');
@@ -52,6 +53,7 @@ function validatePattern(file, p, i, level) {
     if (!Array.isArray(t.en) || !t.en.every(isStr)) fail(file, `${g}.en`, 'must be an array of strings');
     if (!isStr(t.he)) fail(file, `${g}.he`, 'must be a non-empty string');
     if (typeof t.slots !== 'object' || t.slots === null) fail(file, `${g}.slots`, 'must be an object');
+    if ('VERB' in t.slots && !('SUBJ' in t.slots)) fail(file, `${g}.slots`, 'with a VERB slot must also have a SUBJ slot');
     for (const [name, s] of Object.entries(t.slots)) {
       if (!POS.includes(s.pos)) fail(file, `${g}.slots.${name}.pos`, POS_MSG);
       if (s.countable !== undefined && typeof s.countable !== 'boolean') fail(file, `${g}.slots.${name}.countable`, 'must be boolean');

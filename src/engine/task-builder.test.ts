@@ -3,7 +3,8 @@ import content from '../content/content.json';
 import type { Content } from '../content/schema';
 import { seeded } from './rng';
 import type { Slot } from './scheduler';
-import { buildTask } from './task-builder';
+import { introFor } from '../screens/Introduce';
+import { buildTask, wordGloss } from './task-builder';
 
 const c = content as unknown as Content;
 const ids = c.levels.flatMap((l) => l.words).map((w) => w.id);
@@ -131,7 +132,7 @@ describe('buildTask', () => {
     expect(t.sentence).toBe('Tap the apple.');
   });
 
-  it('hear-and-tap for a verb: "Who is …ing?", one correct object (the verb image), verb distractors', () => {
+  it('hear-and-tap for a verb: "Find …ing!", one correct object (the verb image), verb distractors', () => {
     const words = c.levels.flatMap((l) => l.words);
     const verbImages = new Set(words.filter((w) => w.pos === 'verb').map((w) => w.image));
     for (let s = 0; s < 30; s++) {
@@ -139,9 +140,9 @@ describe('buildTask', () => {
         const verb = words.find((w) => w.id === id)!;
         const t = buildTask(slot({ itemId: id, game: 'hear-and-tap', mode: (s % 3) as 0 | 1 | 2 }), c, seen, seeded(s), true);
         if (t.game !== 'hear-and-tap') throw new Error();
-        expect(t.sentence).toBe(`Who is ${verb.enIng}?`);
+        expect(t.sentence).toBe(`Find ${verb.enIng}!`);
         expect(t.speak).toBe(t.sentence);
-        expect(t.he).toBe(`מי ${verb.he}?`);
+        expect(t.he).toBe(`מצאי: ${verb.heInf}`);
         expect(t.objects.filter((o) => o.correct)).toHaveLength(1);
         expect(t.objects.find((o) => o.correct)!.cue.image).toBe(verb.image);
         expect(t.objects.length).toBeGreaterThanOrEqual(4);
@@ -170,5 +171,49 @@ describe('buildTask', () => {
         expect(t.tiles).not.toEqual(t.sentence.en);
       }
     }
+  });
+
+  it('hear-and-tap never tints people or uncountables', () => {
+    const words = c.levels.flatMap((l) => l.words);
+    const people = words.filter((w) => w.tags?.includes('person')).map((w) => w.id);
+    const adjs = words.filter((w) => w.pos === 'adj');
+    const peopleAndAdjs = new Set([...people, ...adjs.map((w) => w.id)]);
+    for (let s = 0; s < 20; s++) {
+      for (const id of people) {
+        const t = buildTask(slot({ itemId: id, game: 'hear-and-tap', mode: (s % 3) as 0 | 1 | 2 }), c, peopleAndAdjs, seeded(s), true);
+        if (t.game !== 'hear-and-tap') throw new Error();
+        expect(t.objects.some((o) => o.cue.tint), id).toBe(false);
+        for (const a of adjs) expect(t.sentence.split(/\W+/), id).not.toContain(a.en);
+        expect(t.sentence).toBe(`Tap the ${id}.`);
+      }
+      for (const id of ['sun', 'rain', 'milk']) {
+        const t = buildTask(slot({ itemId: id, game: 'hear-and-tap', mode: 1 }), c, seen, seeded(s), true);
+        if (t.game !== 'hear-and-tap') throw new Error();
+        expect(t.objects.some((o) => o.cue.tint), id).toBe(false);
+      }
+    }
+    const noTint = new Set(words.filter((w) => w.tags?.includes('person') || w.countable === false).map((w) => w.image));
+    for (let s = 0; s < 40; s++) {
+      for (const id of ['apple', 'tree']) {
+        const t = buildTask(slot({ itemId: id, game: 'hear-and-tap', mode: 1 }), c, seen, seeded(s), true);
+        if (t.game !== 'hear-and-tap') throw new Error();
+        for (const o of t.objects) if (o.cue.tint) expect(noTint.has(o.cue.image), o.cue.image).toBe(false);
+      }
+    }
+  });
+  it('verbs are glossed alone by their infinitive', () => {
+    const run = c.levels.flatMap((l) => l.words).find((w) => w.id === 'run')!;
+    expect(wordGloss(run)).toBe('לרוץ');
+    const t = buildTask(slot({ itemId: 'run', mode: 1 }), c, seen, seeded(1), true);
+    if (t.game !== 'picture-match') throw new Error();
+    expect(t.he).toBe('לרוץ');
+    const w = buildTask(slot({ itemId: 'run', mode: 1, game: 'word-match' }), c, seen, seeded(1), true);
+    if (w.game !== 'word-match') throw new Error();
+    expect(w.he).toBe('לרוץ');
+    const h = buildTask(slot({ itemId: 'spell:run', kind: 'spelling', game: 'balloon-hangman' }), c, seen, seeded(1), true);
+    if (h.game !== 'balloon-hangman') throw new Error();
+    expect(h.he).toBe('לרוץ');
+    expect(introFor(slot({ itemId: 'run', introduce: true }), c, seen).he).toBe('לרוץ');
+    expect(wordGloss(c.levels[0].words[0])).toBe(c.levels[0].words[0].he);
   });
 });

@@ -15,6 +15,12 @@ function findWord(content: Content, id: string): Word {
   return w;
 }
 
+/** How a word is glossed on its own in Hebrew: verbs by their infinitive ("run" = "לרוץ"). */
+export const wordGloss = (w: Word): string => (w.pos === 'verb' ? (w.heInf ?? w.he) : w.he);
+
+/** Colour tints read as "the red apple"; never for people ("the red mom") or uncountables ("the blue rain"). */
+const tintable = (w: Word) => !w.tags?.includes('person') && w.countable !== false;
+
 const choiceCount = (mode: number) => (mode === 0 ? 3 : 4);
 const tintOf = (adj: Word) => adj.image.replace(/^swatch:/, '');
 /** Swatches too pale to read as a tinted silhouette on the light card. */
@@ -45,7 +51,7 @@ function pictureMatch(slot: Slot, content: Content, rnd: Rnd): Task {
     choices: words.map((w): Cue => ({ image: w.image })),
     answer,
     speak: word.en,
-    he: word.he,
+    he: wordGloss(word),
   };
 }
 
@@ -60,7 +66,7 @@ function wordMatch(slot: Slot, content: Content, rnd: Rnd, audioAvailable: boole
     choices: words.map((w) => w.en),
     answer,
     speak: word.en,
-    he: word.he,
+    he: wordGloss(word),
     // Mode C hides the picture and relies on audio; without audio the picture stays.
     showPicture: slot.mode < 2 || !audioAvailable,
   };
@@ -91,10 +97,10 @@ function hearAndTapNoun(slot: Slot, noun: Word, content: Content, seen: Set<stri
   );
   const nDistract = slot.mode === 0 ? 3 : 4;
 
-  if (noun.level >= 2 && adjs.length > 0) {
+  if (noun.level >= 2 && adjs.length > 0 && tintable(noun)) {
     const adj = adjs[Math.floor(rnd() * adjs.length)];
     const pairs: { n: Word; a: Word }[] = [];
-    for (const n of nouns) for (const a of adjs) if (n.id !== noun.id || a.id !== adj.id) pairs.push({ n, a });
+    for (const n of nouns.filter(tintable)) for (const a of adjs) if (n.id !== noun.id || a.id !== adj.id) pairs.push({ n, a });
     const picked = shuffle(pairs, rnd).slice(0, nDistract);
     const objects = shuffle(
       [
@@ -131,21 +137,21 @@ function hearAndTapNoun(slot: Slot, noun: Word, content: Content, seen: Set<stri
   };
 }
 
-/** "Who is running?": the verb's action picture among other verbs' pictures. */
+/** "Find running!": the verb's action picture among other verbs' pictures. */
 function hearAndTapVerb(slot: Slot, verb: Word, content: Content, rnd: Rnd): Task {
   const others = distractorsFor(verb, content, slot.mode === 0 ? 3 : 4, rnd);
   const objects = shuffle(
     [verb, ...others].map((w) => ({ cue: { image: w.image } as Cue, correct: w.id === verb.id })),
     rnd,
   );
-  const sentence = `Who is ${verb.enIng ?? verb.en}?`;
+  const sentence = `Find ${verb.enIng ?? verb.en}!`;
   return {
     game: 'hear-and-tap',
     itemId: slot.itemId,
     sentence,
     objects,
     speak: sentence,
-    he: `מי ${verb.he}?`,
+    he: `מצאי: ${wordGloss(verb)}`,
   };
 }
 
@@ -182,7 +188,7 @@ function hangman(slot: Slot, content: Content): Task {
     word,
     cue: { image: word.image },
     maxMisses: 6,
-    he: word.he,
+    he: wordGloss(word),
   };
 }
 

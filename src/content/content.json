@@ -1,5 +1,5 @@
 {
-  "version": 1807789874,
+  "version": 25625440,
   "levels": [
     {
       "level": 1,
@@ -572,7 +572,7 @@
             "animate",
             "person"
           ],
-          "image": "emoji:1f9d1",
+          "image": "emoji:1f9d1-200d-1f91d-200d-1f9d1",
           "level": 4
         },
         {
@@ -713,6 +713,7 @@
           "he": "קורא",
           "heF": "קוראת",
           "heInf": "לקרוא",
+          "subjectTag": "person",
           "pos": "verb",
           "image": "emoji:1f4d6",
           "level": 5
@@ -725,6 +726,7 @@
           "he": "שר",
           "heF": "שרה",
           "heInf": "לשיר",
+          "subjectTag": "person",
           "pos": "verb",
           "image": "emoji:1f3a4",
           "level": 5
@@ -761,6 +763,7 @@
           "he": "מטפס",
           "heF": "מטפסת",
           "heInf": "לטפס",
+          "subjectTag": "person",
           "pos": "verb",
           "image": "emoji:1f9d7",
           "level": 5
@@ -791,7 +794,7 @@
               }
             }
           ],
-          "heExplain": "can = יכול / יכולה. אחרי can הפועל נשאר בצורת הבסיס: The dog can run = הכלב יכול לרוץ"
+          "heExplain": "can = יכול / יכולה. אחרי can לא מוסיפים s ולא ing: The dog can run = הכלב יכול לרוץ"
         }
       ]
     },
@@ -832,6 +835,7 @@
           "heInf": "לדבר",
           "hePast": "דיבר",
           "hePastF": "דיברה",
+          "subjectTag": "person",
           "pos": "verb",
           "image": "emoji:1f5e3",
           "level": 6
@@ -847,6 +851,7 @@
           "heInf": "לבשל",
           "hePast": "בישל",
           "hePastF": "בישלה",
+          "subjectTag": "person",
           "pos": "verb",
           "image": "emoji:1f373",
           "level": 6
@@ -862,6 +867,7 @@
           "heInf": "לצייר",
           "hePast": "צייר",
           "hePastF": "ציירה",
+          "subjectTag": "person",
           "pos": "verb",
           "image": "emoji:1f3a8",
           "level": 6
@@ -877,6 +883,7 @@
           "heInf": "לשחק",
           "hePast": "שיחק",
           "hePastF": "שיחקה",
+          "subjectTag": "person",
           "pos": "verb",
           "image": "emoji:1f3ae",
           "level": 6
@@ -887,28 +894,29 @@
           "enS": "washes",
           "enIng": "washing",
           "enEd": "washed",
-          "he": "רוחץ",
-          "heF": "רוחצת",
-          "heInf": "לרחוץ",
-          "hePast": "רחץ",
-          "hePastF": "רחצה",
+          "he": "מתרחץ",
+          "heF": "מתרחצת",
+          "heInf": "להתרחץ",
+          "hePast": "התרחץ",
+          "hePastF": "התרחצה",
+          "subjectTag": "person",
           "pos": "verb",
           "image": "emoji:1f9fc",
           "level": 6
         },
         {
-          "id": "look",
-          "en": "look",
-          "enS": "looks",
-          "enIng": "looking",
-          "enEd": "looked",
-          "he": "מסתכל",
-          "heF": "מסתכלת",
-          "heInf": "להסתכל",
-          "hePast": "הסתכל",
-          "hePastF": "הסתכלה",
+          "id": "wave",
+          "en": "wave",
+          "enS": "waves",
+          "enIng": "waving",
+          "enEd": "waved",
+          "he": "מנופף",
+          "heF": "מנופפת",
+          "heInf": "לנופף",
+          "hePast": "נופף",
+          "hePastF": "נופפה",
           "pos": "verb",
-          "image": "emoji:1f440",
+          "image": "emoji:1f44b",
           "level": 6
         },
         {
@@ -922,6 +930,7 @@
           "heInf": "לעזור",
           "hePast": "עזר",
           "hePastF": "עזרה",
+          "subjectTag": "person",
           "pos": "verb",
           "image": "emoji:1f91d",
           "level": 6
@@ -937,6 +946,7 @@
           "heInf": "לצחוק",
           "hePast": "צחק",
           "hePastF": "צחקה",
+          "subjectTag": "person",
           "pos": "verb",
           "image": "emoji:1f602",
           "level": 6
@@ -952,6 +962,7 @@
           "heInf": "לחייך",
           "hePast": "חייך",
           "hePastF": "חייכה",
+          "subjectTag": "person",
           "pos": "verb",
           "image": "emoji:1f60a",
           "level": 6

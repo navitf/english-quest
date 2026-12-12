@@ -107,6 +107,9 @@ export function sentencesFor(pattern: Pattern, content: Content, maxLevel: numbe
     for (const combo of combos(0, [])) {
       const fill: Record<string, Word> = {};
       names.forEach((n, i) => (fill[n] = combo[i]));
+      // "The fish can read": a verb with subjectTag needs a subject carrying that tag
+      const subject = subj ? fill[subj] : undefined;
+      if (combo.some((w) => w.subjectTag !== undefined && !(subject && hasTag(subject, w.subjectTag)))) continue;
       const { en, he } = fillTemplate(t, fill);
       const noun = fill['NOUN'];
       const adj = fill['ADJ'];

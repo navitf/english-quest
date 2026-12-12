@@ -1,6 +1,7 @@
 import type { Content } from '../content/schema';
 import type { Slot } from '../engine/scheduler';
 import { sentencesFor } from '../engine/sentences';
+import { wordGloss } from '../engine/task-builder';
 import type { Cue } from '../engine/types';
 import { useSpeakOnMount } from '../games/use-choice';
 import { Button } from '../ui/Button';
@@ -28,7 +29,7 @@ export function introFor(slot: Slot, content: Content, seen: Set<string>): Intro
   const id = slot.itemId.replace(/^spell:/, '');
   const word = content.levels.flatMap((l) => l.words).find((w) => w.id === id);
   if (!word) throw new Error(`Unknown word id: ${id}`);
-  return { cue: { image: word.image }, text: word.en, he: word.he, sentence: false };
+  return { cue: { image: word.image }, text: word.en, he: wordGloss(word), sentence: false };
 }
 
 interface Props {
