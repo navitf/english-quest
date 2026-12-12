@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import content from '../content/content.json';
+import type { Content } from '../content/schema';
+import { seeded } from './rng';
+import type { Slot } from './scheduler';
+import { buildTask } from './task-builder';
+
+const c = content as unknown as Content;
+const ids = c.levels.flatMap((l) => l.words).map((w) => w.id);
+const seen = new Set(ids);
+const slot = (over: Partial<Slot>): Slot => ({
+  itemId: 'cat', kind: 'word', mode: 0, game: 'picture-match', introduce: false, ...over,
+});
+
+describe('buildTask', () => {
+  it('picture-match mode 0 has 3 choices, 1 correct', () => {
+    const t = buildTask(slot({ mode: 0 }), c, seen, seeded(1));
+    if (t.game !== 'picture-match') throw new Error();
+    expect(t.choices).toHaveLength(3);
+    expect(t.choices[t.answer].image).toBe(t.word.image);
+    expect(t.choices.filter((x) => x.image === t.word.image)).toHaveLength(1);
+  });
+  it('mode 1 has 4', () => {
+    const t = buildTask(slot({ mode: 1 }), c, seen, seeded(1));
+    if (t.game !== 'picture-match') throw new Error();
+    expect(t.choices).toHaveLength(4);
+  });
+  it('distractors never equal the answer', () => {
+    for (let s = 0; s < 50; s++) {
+      const t = buildTask(slot({ itemId: 'red', mode: 2, game: 'word-match' }), c, seen, seeded(s));
+      if (t.game !== 'word-match') throw new Error();
+      expect(t.choices.filter((x) => x === 'red')).toHaveLength(1);
+      expect(t.choices[t.answer]).toBe('red');
+      expect(new Set(t.choices).size).toBe(4);
+      expect(t.showPicture).toBe(false);
+    }
+  });
+  it('hear-and-tap has exactly one correct object', () => {
+    for (let s = 0; s < 30; s++) {
+      for (const id of ['cat', 'apple', 'red']) {
+        const t = buildTask(slot({ itemId: id, game: 'hear-and-tap', mode: (s % 3) as 0 | 1 | 2 }), c, seen, seeded(s));
+        if (t.game !== 'hear-and-tap') throw new Error();
+        expect(t.objects.filter((o) => o.correct)).toHaveLength(1);
+        expect(t.objects.length).toBeGreaterThanOrEqual(4);
+        expect(t.objects.length).toBeLessThanOrEqual(6);
+      }
+    }
+  });
+  it('hear-and-tap at level 2 produces a tinted correct object and never a distractor identical in both image and tint', () => {
+    for (let s = 0; s < 30; s++) {
+      const t = buildTask(slot({ itemId: 'apple', game: 'hear-and-tap', mode: 1 }), c, seen, seeded(s));
+      if (t.game !== 'hear-and-tap') throw new Error();
+      const right = t.objects.find((o) => o.correct)!.cue;
+      expect(right.tint).toBeTruthy();
+      expect(t.sentence).toMatch(/^Tap the \w+ apple\.$/);
+      for (const o of t.objects.filter((x) => !x.correct))
+        expect(o.cue.image === right.image && o.cue.tint === right.tint).toBe(false);
+    }
+  });
+  it('build-sentence tiles are a permutation of sentence.en and never already in order', () => {
+    for (let s = 0; s < 50; s++) {
+      const t = buildTask(slot({ itemId: 'p1-it-is-a', kind: 'pattern', game: 'build-sentence' }), c, seen, seeded(s));
+      if (t.game !== 'build-sentence') throw new Error();
+      expect([...t.tiles].sort()).toEqual([...t.sentence.en].sort());
+      expect(t.tiles).not.toEqual(t.sentence.en);
+    }
+  });
+  it('build-sentence prefers sentences whose words are all seen', () => {
+    for (let s = 0; s < 20; s++) {
+      const t = buildTask(slot({ itemId: 'p1-it-is-a', kind: 'pattern', game: 'build-sentence' }), c, new Set(['cat', 'dog']), seeded(s));
+      if (t.game !== 'build-sentence') throw new Error();
+      expect(t.sentence.wordIds.every((w) => ['cat', 'dog'].includes(w))).toBe(true);
+    }
+  });
+  it('balloon-hangman word is lowercase letters', () => {
+    const t = buildTask(slot({ itemId: 'spell:banana', kind: 'spelling', game: 'balloon-hangman' }), c, seen, seeded(1));
+    if (t.game !== 'balloon-hangman') throw new Error();
+    expect(t.word.en).toMatch(/^[a-z]+$/);
+    expect(t.maxMisses).toBe(6);
+  });
+  it('buildTask throws on an unknown id', () => {
+    expect(() => buildTask(slot({ itemId: 'nope' }), c, seen, seeded(1))).toThrow(/nope/);
+    expect(() => buildTask(slot({ itemId: 'spell:nope', game: 'balloon-hangman' }), c, seen, seeded(1))).toThrow(/nope/);
+    expect(() => buildTask(slot({ itemId: 'pnope', game: 'build-sentence' }), c, seen, seeded(1))).toThrow(/pnope/);
+  });
+});

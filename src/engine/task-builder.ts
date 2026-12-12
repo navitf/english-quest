@@ -1,0 +1,178 @@
+import type { Content, Word } from '../content/schema';
+import type { Task } from '../games/types';
+import { shuffle } from './rng';
+import type { Slot } from './scheduler';
+import { sentencesFor } from './sentences';
+import type { Cue } from './types';
+
+type Rnd = () => number;
+
+const allWords = (content: Content): Word[] => content.levels.flatMap((l) => l.words);
+
+function findWord(content: Content, id: string): Word {
+  const w = allWords(content).find((x) => x.id === id);
+  if (!w) throw new Error(`Unknown word id: ${id}`);
+  return w;
+}
+
+const choiceCount = (mode: number) => (mode === 0 ? 3 : 4);
+const tintOf = (adj: Word) => adj.image.replace(/^swatch:/, '');
+
+/** Distractors: same pos, same level first, then lower levels. Never the answer. */
+function distractorsFor(word: Word, content: Content, n: number, rnd: Rnd): Word[] {
+  const others = allWords(content).filter(
+    (w) => w.id !== word.id && w.pos === word.pos && w.level <= word.level,
+  );
+  const same = shuffle(others.filter((w) => w.level === word.level), rnd);
+  const lower = shuffle(others.filter((w) => w.level !== word.level), rnd);
+  return [...same, ...lower].slice(0, n);
+}
+
+function wordChoices(word: Word, slot: Slot, content: Content, rnd: Rnd): { words: Word[]; answer: number } {
+  const words = shuffle([word, ...distractorsFor(word, content, choiceCount(slot.mode) - 1, rnd)], rnd);
+  return { words, answer: words.findIndex((w) => w.id === word.id) };
+}
+
+function pictureMatch(slot: Slot, content: Content, rnd: Rnd): Task {
+  const word = findWord(content, slot.itemId);
+  const { words, answer } = wordChoices(word, slot, content, rnd);
+  return {
+    game: 'picture-match',
+    itemId: slot.itemId,
+    word,
+    choices: words.map((w): Cue => ({ image: w.image })),
+    answer,
+    speak: word.en,
+    he: word.he,
+  };
+}
+
+function wordMatch(slot: Slot, content: Content, rnd: Rnd): Task {
+  const word = findWord(content, slot.itemId);
+  const { words, answer } = wordChoices(word, slot, content, rnd);
+  return {
+    game: 'word-match',
+    itemId: slot.itemId,
+    word,
+    cue: { image: word.image },
+    choices: words.map((w) => w.en),
+    answer,
+    speak: word.en,
+    he: word.he,
+    showPicture: slot.mode < 2,
+  };
+}
+
+function hearAndTapAdjective(slot: Slot, adj: Word, content: Content, rnd: Rnd): Task {
+  const others = distractorsFor(adj, content, choiceCount(slot.mode), rnd);
+  const objects = shuffle(
+    [adj, ...others].map((w) => ({ cue: { image: w.image } as Cue, correct: w.id === adj.id })),
+    rnd,
+  );
+  const sentence = `Tap the ${adj.en} one.`;
+  return {
+    game: 'hear-and-tap',
+    itemId: slot.itemId,
+    sentence,
+    objects,
+    speak: sentence,
+    he: 'הקישי על ה' + adj.he,
+  };
+}
+
+function hearAndTapNoun(slot: Slot, noun: Word, content: Content, rnd: Rnd): Task {
+  const words = allWords(content);
+  const nouns = words.filter((w) => w.pos === 'noun' && w.level <= Math.max(noun.level, 1));
+  const adjs = words.filter((w) => w.pos === 'adj' && w.level <= 2);
+  const nDistract = slot.mode === 0 ? 3 : 4;
+
+  if (noun.level >= 2 && adjs.length > 0) {
+    const adj = adjs[Math.floor(rnd() * adjs.length)];
+    const pairs: { n: Word; a: Word }[] = [];
+    for (const n of nouns) for (const a of adjs) if (n.id !== noun.id || a.id !== adj.id) pairs.push({ n, a });
+    const picked = shuffle(pairs, rnd).slice(0, nDistract);
+    const objects = shuffle(
+      [
+        { cue: { image: noun.image, tint: tintOf(adj) } as Cue, correct: true },
+        ...picked.map(({ n, a }) => ({ cue: { image: n.image, tint: tintOf(a) } as Cue, correct: false })),
+      ],
+      rnd,
+    );
+    const adjHe = noun.gender === 'f' ? (adj.heF ?? adj.he) : adj.he;
+    const sentence = `Tap the ${adj.en} ${noun.en}.`;
+    return {
+      game: 'hear-and-tap',
+      itemId: slot.itemId,
+      sentence,
+      objects,
+      speak: sentence,
+      he: `הקישי על ה${noun.he} ה${adjHe}`,
+    };
+  }
+
+  const others = shuffle(nouns.filter((n) => n.id !== noun.id), rnd).slice(0, nDistract);
+  const objects = shuffle(
+    [noun, ...others].map((n) => ({ cue: { image: n.image } as Cue, correct: n.id === noun.id })),
+    rnd,
+  );
+  const sentence = `Tap the ${noun.en}.`;
+  return {
+    game: 'hear-and-tap',
+    itemId: slot.itemId,
+    sentence,
+    objects,
+    speak: sentence,
+    he: `הקישי על ה${noun.he}`,
+  };
+}
+
+function hearAndTap(slot: Slot, content: Content, rnd: Rnd): Task {
+  const word = findWord(content, slot.itemId);
+  return word.pos === 'adj' ? hearAndTapAdjective(slot, word, content, rnd) : hearAndTapNoun(slot, word, content, rnd);
+}
+
+function buildSentence(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task {
+  const pattern = content.levels.flatMap((l) => l.patterns).find((p) => p.id === slot.itemId);
+  if (!pattern) throw new Error(`Unknown pattern id: ${slot.itemId}`);
+  const all = sentencesFor(pattern, content, pattern.level);
+  if (all.length === 0) throw new Error(`No sentences for pattern: ${slot.itemId}`);
+  const seenOnes = all.filter((s) => s.wordIds.every((id) => seen.has(id)));
+  const pool = seenOnes.length > 0 ? seenOnes : all;
+  const sentence = pool[Math.floor(rnd() * pool.length)];
+  const inOrder = (t: string[]) => t.every((x, i) => x === sentence.en[i]);
+  let tiles = shuffle(sentence.en, rnd);
+  if (sentence.en.length > 1) {
+    // Distinct token sets (e.g. "a a") can never differ; cap attempts then rotate.
+    for (let i = 0; i < 50 && inOrder(tiles); i++) tiles = shuffle(sentence.en, rnd);
+    if (inOrder(tiles) && new Set(sentence.en).size > 1) tiles = [...sentence.en.slice(1), sentence.en[0]];
+  }
+  return { game: 'build-sentence', itemId: slot.itemId, sentence, tiles, speak: sentence.text, he: sentence.he };
+}
+
+function hangman(slot: Slot, content: Content): Task {
+  const id = slot.itemId.replace(/^spell:/, '');
+  const word = findWord(content, id);
+  return {
+    game: 'balloon-hangman',
+    itemId: slot.itemId,
+    word,
+    cue: { image: word.image },
+    maxMisses: 6,
+    he: word.he,
+  };
+}
+
+export function buildTask(slot: Slot, content: Content, seen: Set<string>, rnd: () => number): Task {
+  switch (slot.game) {
+    case 'picture-match':
+      return pictureMatch(slot, content, rnd);
+    case 'word-match':
+      return wordMatch(slot, content, rnd);
+    case 'hear-and-tap':
+      return hearAndTap(slot, content, rnd);
+    case 'build-sentence':
+      return buildSentence(slot, content, seen, rnd);
+    case 'balloon-hangman':
+      return hangman(slot, content);
+  }
+}
