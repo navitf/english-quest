@@ -36,4 +36,12 @@ describe('ImageCue', () => {
     const out = html({ image: 'emoji:1f34e', count: 3 });
     expect(out.match(/<img/g)).toHaveLength(3);
   });
+  it('cal:3 renders a calendar card with the number and no letters or img', () => {
+    const out = html({ image: 'cal:3' });
+    expect(out).not.toContain('<img');
+    expect(out).toContain('>3<');
+    const text = out.replace(/<[^>]*>/g, '');
+    expect(text).toBe('3');
+    expect(out).toContain('class="cal-card"');
+  });
 });

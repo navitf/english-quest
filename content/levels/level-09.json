@@ -1,0 +1,192 @@
+{
+  "level": 9,
+  "name": "Long sentences",
+  "games": [
+    "picture-match",
+    "word-match",
+    "hear-and-tap",
+    "build-sentence",
+    "balloon-hangman",
+    "unscramble"
+  ],
+  "words": [
+    {
+      "id": "park",
+      "en": "park",
+      "he": "פארק",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "פארקים",
+      "tags": [
+        "place"
+      ],
+      "image": "emoji:1f3de",
+      "level": 9
+    },
+    {
+      "id": "garden",
+      "en": "garden",
+      "he": "גינה",
+      "pos": "noun",
+      "gender": "f",
+      "hePlural": "גינות",
+      "tags": [
+        "place"
+      ],
+      "image": "emoji:1f3e1",
+      "level": 9
+    },
+    {
+      "id": "school",
+      "en": "school",
+      "he": "בית ספר",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "בתי ספר",
+      "tags": [
+        "place"
+      ],
+      "image": "emoji:1f3eb",
+      "level": 9
+    },
+    {
+      "id": "beach",
+      "en": "beach",
+      "he": "חוף",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "חופים",
+      "tags": [
+        "place"
+      ],
+      "image": "emoji:1f3d6",
+      "level": 9
+    },
+    {
+      "id": "forest",
+      "en": "forest",
+      "he": "יער",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "יערות",
+      "tags": [
+        "place"
+      ],
+      "image": "emoji:1f332",
+      "level": 9
+    },
+    {
+      "id": "room",
+      "en": "room",
+      "he": "חדר",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "חדרים",
+      "tags": [
+        "place"
+      ],
+      "image": "emoji:1f6cb",
+      "level": 9
+    },
+    {
+      "id": "street",
+      "en": "street",
+      "he": "רחוב",
+      "pos": "noun",
+      "gender": "m",
+      "hePlural": "רחובות",
+      "tags": [
+        "place"
+      ],
+      "image": "emoji:1f6e3",
+      "level": 9
+    },
+    {
+      "id": "farm",
+      "en": "farm",
+      "he": "חווה",
+      "pos": "noun",
+      "gender": "f",
+      "hePlural": "חוות",
+      "tags": [
+        "place"
+      ],
+      "image": "emoji:1f69c",
+      "level": 9
+    }
+  ],
+  "patterns": [
+    {
+      "id": "p9-adj-subj-ing-place",
+      "name": "The black dog is … in the …",
+      "level": 9,
+      "templates": [
+        {
+          "en": [
+            "The",
+            "{ADJ}",
+            "{SUBJ}",
+            "is",
+            "{VERB+ing}",
+            "in",
+            "the",
+            "{PLACE}"
+          ],
+          "he": "ה{SUBJ} ה{ADJ} {VERB} ב{PLACE}",
+          "slots": {
+            "ADJ": {
+              "pos": "adj"
+            },
+            "SUBJ": {
+              "pos": "noun",
+              "tag": "animate",
+              "excludeTag": "person"
+            },
+            "VERB": {
+              "pos": "verb"
+            },
+            "PLACE": {
+              "pos": "noun",
+              "tag": "place"
+            }
+          }
+        }
+      ],
+      "heExplain": "משפט ארוך: מי + איך נראה + מה עושה + איפה. The black dog is sleeping in the garden = הכלב השחור ישן בגינה"
+    },
+    {
+      "id": "p9-yesterday-place",
+      "name": "Yesterday the … -ed in the …",
+      "level": 9,
+      "templates": [
+        {
+          "en": [
+            "Yesterday",
+            "the",
+            "{SUBJ}",
+            "{VERB+ed}",
+            "in",
+            "the",
+            "{PLACE}"
+          ],
+          "he": "אתמול ה{SUBJ} {VERB.past} ב{PLACE}",
+          "slots": {
+            "SUBJ": {
+              "pos": "noun",
+              "tag": "animate"
+            },
+            "VERB": {
+              "pos": "verb",
+              "requires": "enEd"
+            },
+            "PLACE": {
+              "pos": "noun",
+              "tag": "place"
+            }
+          }
+        }
+      ],
+      "heExplain": "אתמול + מי + מה עשה + איפה. Yesterday the dog walked in the park = אתמול הכלב הלך בפארק"
+    }
+  ]
+}

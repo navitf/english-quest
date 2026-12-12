@@ -581,6 +581,22 @@ button {
   align-content: center;
 }
 
+/* Long sentences (7-8 tiles): smaller tiles so the tray and the answer row wrap to two rows at most. */
+.build-sentence.long .answer-row,
+.build-sentence.long .tray {
+  width: 100%;
+  box-sizing: border-box;
+  gap: 10px;
+}
+
+.build-sentence.long .tile,
+.build-sentence.long .slot {
+  min-width: 72px;
+  min-height: 60px;
+  padding: 0 14px;
+  font-size: 28px;
+}
+
 .tile,
 .slot {
   min-width: 96px;

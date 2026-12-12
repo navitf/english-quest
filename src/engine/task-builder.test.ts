@@ -272,4 +272,40 @@ describe('buildTask', () => {
       }
     });
   });
+
+  it('hangman and unscramble for Monday work in lowercase', () => {
+    const h = buildTask(slot({ itemId: 'spell:monday', kind: 'spelling', game: 'balloon-hangman' }), c, seen, seeded(1), true);
+    if (h.game !== 'balloon-hangman') throw new Error();
+    expect(h.word.en).toBe('Monday');
+    expect(h.cue).toEqual({ image: 'cal:2' });
+    expect(h.he).toBe('יום שני');
+    for (let s = 0; s < 10; s++) {
+      const t = buildTask(slot({ itemId: 'spell:monday', kind: 'spelling', game: 'unscramble' }), c, seen, seeded(s), true);
+      if (t.game !== 'unscramble') throw new Error();
+      for (const ch of t.letters) expect(ch).toMatch(/^[a-z]$/);
+      expect([...t.letters].sort()).toEqual('monday'.split('').sort());
+    }
+  });
+  it('hear-and-tap for Monday: "Find Monday!" over calendar cards, one correct', () => {
+    for (let s = 0; s < 20; s++) {
+      const t = buildTask(slot({ itemId: 'monday', game: 'hear-and-tap', mode: (s % 3) as 0 | 1 | 2 }), c, seen, seeded(s), true);
+      if (t.game !== 'hear-and-tap') throw new Error();
+      expect(t.sentence).toBe('Find Monday!');
+      expect(t.he).toBe('מצאי: יום שני');
+      expect(t.objects.filter((o) => o.correct)).toHaveLength(1);
+      expect(t.objects.find((o) => o.correct)!.cue.image).toBe('cal:2');
+      for (const o of t.objects) expect(o.cue.image).toMatch(/^cal:[1-7]$/);
+    }
+  });
+  it('build-sentence works for the level 8-9 patterns (7-8 tiles for p9)', () => {
+    for (const id of ['p8-on-day-i', 'p9-adj-subj-ing-place', 'p9-yesterday-place']) {
+      for (let s = 0; s < 10; s++) {
+        const t = buildTask(slot({ itemId: id, kind: 'pattern', game: 'build-sentence' }), c, seen, seeded(s), true);
+        if (t.game !== 'build-sentence') throw new Error();
+        expect([...t.tiles].sort()).toEqual([...t.sentence.en].sort());
+        expect(t.tiles).not.toEqual(t.sentence.en);
+        if (id.startsWith('p9')) expect(t.tiles.length).toBeGreaterThanOrEqual(7);
+      }
+    }
+  });
 });

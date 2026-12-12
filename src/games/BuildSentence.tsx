@@ -66,7 +66,7 @@ export function BuildSentence({ task, onResult, speak, onLookup }: BuildSentence
   };
 
   return (
-    <div class="game build-sentence">
+    <div class={answer.length >= 7 ? 'game build-sentence long' : 'game build-sentence'}>
       <div class="game-prompt">
         <ImageCue cue={task.sentence.cue} size={CUE} src={defaultSrc} />
         <HintButton speak={() => speak(task.speak)} he={task.he} onLookup={onLookup ?? (() => {})} />

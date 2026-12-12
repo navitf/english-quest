@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'preact-render-to-string';
 import { Welcome } from './Welcome';
-import { Home } from './Home';
+import { Home, topicEmoji } from './Home';
 import { Reward } from './Reward';
 import { Round } from './Round';
 import { Parent } from './Parent';
@@ -39,6 +39,11 @@ describe('Welcome', () => {
 });
 
 describe('Home', () => {
+  it('has a topic emoji for every level (8 📅, 9 🧩)', () => {
+    expect(topicEmoji(8)).toBe('📅');
+    expect(topicEmoji(9)).toBe('🧩');
+    for (const l of (rawContent as unknown as Content).levels) expect(topicEmoji(l.level), `L${l.level}`).not.toBe('⭐');
+  });
   const progress = { ...defaultProgress(1), companion: { kind: 'fox' as const, name: 'Rosie' }, stars: 17 };
   const home = (available: boolean) =>
     render(

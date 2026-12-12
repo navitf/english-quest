@@ -23,7 +23,7 @@ interface Props {
 }
 
 const PARENT_HOLD_MS = 3000;
-const TOPIC_EMOJI: Record<number, string> = { 1: '🐾', 2: '🎨', 3: '🍎', 4: '👪', 5: '🏃', 6: '🚶', 7: '🌙' };
+const TOPIC_EMOJI: Record<number, string> = { 1: '🐾', 2: '🎨', 3: '🍎', 4: '👪', 5: '🏃', 6: '🚶', 7: '🌙', 8: '📅', 9: '🧩' };
 export const topicEmoji = (level: number) => TOPIC_EMOJI[level] ?? '⭐';
 
 /** Share of a topic's words and patterns that are solid, 0..1. */

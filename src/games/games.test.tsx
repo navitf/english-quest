@@ -90,6 +90,19 @@ describe('BuildSentence', () => {
   });
 });
 
+describe('BuildSentence long sentences', () => {
+  it('7-8 tile sentences get the compact wrapping layout; short ones do not', () => {
+    for (const itemId of ['p9-adj-subj-ing-place', 'p9-yesterday-place']) {
+      const t = task({ game: 'build-sentence', kind: 'pattern', itemId }) as BuildSentenceTask;
+      const html = render(<BuildSentence {...base} task={t} />);
+      expect(html).toContain('class="game build-sentence long"');
+      expect(count(html, /class="tile tile-tray/g)).toBe(t.sentence.en.length);
+    }
+    const short = task({ game: 'build-sentence', kind: 'pattern', itemId: 'p8-on-day-i' }) as BuildSentenceTask;
+    expect(render(<BuildSentence {...base} task={short} />)).toContain('class="game build-sentence"');
+  });
+});
+
 describe('BalloonHangman', () => {
   it('renders masked tiles, a balloon svg, 26 keys and no "Game over"', () => {
     const t = task({ game: 'balloon-hangman', kind: 'spelling', itemId: 'spell:rabbit' }) as BalloonHangmanTask;

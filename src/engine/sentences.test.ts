@@ -200,4 +200,54 @@ describe('sentencesFor', () => {
       expect(get('On Saturday I read.')!.cue).toEqual({ image: 'cal:7' });
     });
   });
+
+  describe('days and long sentences (levels 8-9)', () => {
+    const word = (id: string) => c.levels.flatMap((l) => l.words).find((w) => w.id === id)!;
+    const cases: [string, string, string][] = [
+      ['p8-on-day-i', 'On Monday I swim.', 'ביום שני אני שוחה'],
+      ['p8-on-day-i', 'On Saturday I read.', 'בשבת אני קוראת'],
+      ['p9-adj-subj-ing-place', 'The black dog is sleeping in the garden.', 'הכלב השחור ישן בגינה'],
+      ['p9-adj-subj-ing-place', 'The white cow is eating in the farm.', 'הפרה הלבנה אוכלת בחווה'],
+      ['p9-yesterday-place', 'Yesterday the cat walked in the park.', 'אתמול החתול הלך בפארק'],
+    ];
+    for (const [id, text, he] of cases) {
+      it(`${text} / ${he}`, () => {
+        const s = find(id, text)!;
+        expect(s, text).toBeDefined();
+        expect(s.he).toBe(he);
+      });
+    }
+    it('p8 days only in the DAY slot; tiles keep the capital', () => {
+      const xs = all('p8-on-day-i');
+      expect(xs.length).toBeGreaterThan(0);
+      for (const s of xs) expect(word(s.wordIds[0]).tags, s.text).toEqual(['day']);
+      expect(find('p8-on-day-i', 'On Monday I swim.')!.en).toEqual(['On', 'Monday', 'I', 'swim']);
+      expect(xs.some((s) => s.wordIds.includes('today'))).toBe(false);
+    });
+    it('p9 never has a person subject; places fill PLACE', () => {
+      for (const id of ['p9-adj-subj-ing-place', 'p9-yesterday-place']) {
+        const xs = all(id);
+        expect(xs.length).toBeGreaterThan(0);
+        for (const s of xs) {
+          const subj = word(s.wordIds[0]);
+          expect(subj.tags, s.text).toContain('animate');
+          if (id === 'p9-adj-subj-ing-place') expect(subj.tags, s.text).not.toContain('person');
+          expect(s.wordIds.some((w) => word(w).tags?.includes('place')), s.text).toBe(true);
+        }
+      }
+      expect(all('p9-adj-subj-ing-place').some((s) => s.text.includes('girl'))).toBe(false);
+    });
+    it('cue is the day card for p8 and the place image for p9', () => {
+      for (const s of all('p8-on-day-i')) {
+        expect(s.cue.image, s.text).toMatch(/^cal:[1-7]$/);
+        expect(s.cue.image).toBe(word(s.wordIds[0]).image);
+      }
+      expect(find('p8-on-day-i', 'On Monday I swim.')!.cue).toEqual({ image: 'cal:2' });
+      for (const id of ['p9-adj-subj-ing-place', 'p9-yesterday-place'])
+        for (const s of all(id)) {
+          const place = s.wordIds.map(word).find((w) => w.tags?.includes('place'))!;
+          expect(s.cue, s.text).toEqual({ image: place.image });
+        }
+    });
+  });
 });

@@ -1,0 +1,163 @@
+{
+  "level": 8,
+  "name": "Days of the week",
+  "games": [
+    "picture-match",
+    "word-match",
+    "hear-and-tap",
+    "build-sentence",
+    "balloon-hangman",
+    "unscramble"
+  ],
+  "words": [
+    {
+      "id": "sunday",
+      "en": "Sunday",
+      "he": "יום ראשון",
+      "pos": "noun",
+      "gender": "m",
+      "countable": false,
+      "tags": [
+        "day"
+      ],
+      "image": "cal:1",
+      "level": 8
+    },
+    {
+      "id": "monday",
+      "en": "Monday",
+      "he": "יום שני",
+      "pos": "noun",
+      "gender": "m",
+      "countable": false,
+      "tags": [
+        "day"
+      ],
+      "image": "cal:2",
+      "level": 8
+    },
+    {
+      "id": "tuesday",
+      "en": "Tuesday",
+      "he": "יום שלישי",
+      "pos": "noun",
+      "gender": "m",
+      "countable": false,
+      "tags": [
+        "day"
+      ],
+      "image": "cal:3",
+      "level": 8
+    },
+    {
+      "id": "wednesday",
+      "en": "Wednesday",
+      "he": "יום רביעי",
+      "pos": "noun",
+      "gender": "m",
+      "countable": false,
+      "tags": [
+        "day"
+      ],
+      "image": "cal:4",
+      "level": 8
+    },
+    {
+      "id": "thursday",
+      "en": "Thursday",
+      "he": "יום חמישי",
+      "pos": "noun",
+      "gender": "m",
+      "countable": false,
+      "tags": [
+        "day"
+      ],
+      "image": "cal:5",
+      "level": 8
+    },
+    {
+      "id": "friday",
+      "en": "Friday",
+      "he": "יום שישי",
+      "pos": "noun",
+      "gender": "m",
+      "countable": false,
+      "tags": [
+        "day"
+      ],
+      "image": "cal:6",
+      "level": 8
+    },
+    {
+      "id": "saturday",
+      "en": "Saturday",
+      "he": "שבת",
+      "pos": "noun",
+      "gender": "f",
+      "countable": false,
+      "tags": [
+        "day"
+      ],
+      "image": "cal:7",
+      "level": 8
+    },
+    {
+      "id": "today",
+      "en": "today",
+      "he": "היום",
+      "pos": "noun",
+      "gender": "m",
+      "countable": false,
+      "image": "emoji:1f4c5",
+      "level": 8
+    },
+    {
+      "id": "morning",
+      "en": "morning",
+      "he": "בוקר",
+      "pos": "noun",
+      "gender": "m",
+      "countable": false,
+      "image": "emoji:1f305",
+      "level": 8
+    },
+    {
+      "id": "night",
+      "en": "night",
+      "he": "לילה",
+      "pos": "noun",
+      "gender": "m",
+      "countable": false,
+      "image": "emoji:1f303",
+      "level": 8
+    }
+  ],
+  "patterns": [
+    {
+      "id": "p8-on-day-i",
+      "name": "On Monday I …",
+      "level": 8,
+      "templates": [
+        {
+          "en": [
+            "On",
+            "{DAY}",
+            "I",
+            "{VERB}"
+          ],
+          "he": "ב{DAY} אני {VERB}",
+          "slots": {
+            "DAY": {
+              "pos": "noun",
+              "tag": "day"
+            },
+            "VERB": {
+              "pos": "verb"
+            }
+          }
+        }
+      ],
+      "heExplain": "On Monday = ביום שני. בעברית יום ראשון הוא היום הראשון בשבוע, ובאנגלית הוא Sunday"
+    }
+  ]
+}

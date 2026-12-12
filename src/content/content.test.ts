@@ -9,13 +9,13 @@ const c = content as unknown as Content;
 const words: Word[] = c.levels.flatMap((l) => l.words);
 
 describe('content', () => {
-  it('has seven levels with a numeric version', () => {
-    expect(c.levels.map((l) => l.level)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  it('has nine levels with a numeric version', () => {
+    expect(c.levels.map((l) => l.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(typeof c.version).toBe('number');
   });
 
   it('every word has id, en, he, image, level', () => {
-    expect(words.length).toBe(70);
+    expect(words.length).toBe(88);
     for (const w of words) {
       for (const k of ['id', 'en', 'he', 'image'] as const) {
         expect(typeof w[k], `${w.id}.${k}`).toBe('string');
@@ -72,7 +72,7 @@ describe('content', () => {
   });
 
   it('tags are valid: animals and people are animate, people are also person, things untagged', () => {
-    const TAGS = ['animate', 'person'];
+    const TAGS = ['animate', 'person', 'day', 'place'];
     for (const w of words) {
       for (const t of w.tags ?? []) expect(TAGS, `${w.id} tag ${t}`).toContain(t);
       if (w.tags?.includes('person')) expect(w.tags, w.id).toContain('animate');
@@ -81,6 +81,44 @@ describe('content', () => {
     for (const w of words.filter((x) => x.level === 1)) expect(w.tags, w.id).toEqual(['animate']);
     for (const w of words.filter((x) => x.level === 4)) expect(w.tags, w.id).toEqual(['animate', 'person']);
     for (const w of words.filter((x) => x.level === 3 || x.level === 7)) expect(w.tags, w.id).toBeUndefined();
+    for (const w of words.filter((x) => x.level === 9)) expect(w.tags, w.id).toEqual(['place']);
+  });
+
+  it('level 8: seven days tagged day with cal:1-7 cards, plus today/morning/night; all uncountable', () => {
+    const l8 = words.filter((w) => w.level === 8);
+    const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    expect(l8.map((w) => w.id)).toEqual([...days, 'today', 'morning', 'night']);
+    days.forEach((id, i) => {
+      const w = l8.find((x) => x.id === id)!;
+      expect(w.tags, id).toEqual(['day']);
+      expect(w.image, id).toBe(`cal:${i + 1}`);
+      expect(w.en, id).toMatch(/^[A-Z][a-z]+$/);
+    });
+    for (const w of l8) {
+      expect(w.countable, w.id).toBe(false);
+      expect(w.hePlural, w.id).toBeUndefined();
+      expect(w.pos, w.id).toBe('noun');
+    }
+    for (const id of ['today', 'morning', 'night']) expect(l8.find((w) => w.id === id)!.tags, id).toBeUndefined();
+    expect(l8.map((w) => w.he)).toEqual(['יום ראשון', 'יום שני', 'יום שלישי', 'יום רביעי', 'יום חמישי', 'יום שישי', 'שבת', 'היום', 'בוקר', 'לילה']);
+    expect(l8.find((w) => w.id === 'saturday')!.gender).toBe('f');
+  });
+
+  it('level 9: eight countable places; the only level with two patterns', () => {
+    const l9 = words.filter((w) => w.level === 9);
+    expect(l9.map((w) => [w.id, w.he, w.gender, w.hePlural])).toEqual([
+      ['park', 'פארק', 'm', 'פארקים'],
+      ['garden', 'גינה', 'f', 'גינות'],
+      ['school', 'בית ספר', 'm', 'בתי ספר'],
+      ['beach', 'חוף', 'm', 'חופים'],
+      ['forest', 'יער', 'm', 'יערות'],
+      ['room', 'חדר', 'm', 'חדרים'],
+      ['street', 'רחוב', 'm', 'רחובות'],
+      ['farm', 'חווה', 'f', 'חוות'],
+    ]);
+    for (const l of c.levels) expect(l.patterns.length, `L${l.level}`).toBe(l.level === 9 ? 2 : 1);
+    expect(c.levels[8].patterns.map((p) => p.id)).toEqual(['p9-adj-subj-ing-place', 'p9-yesterday-place']);
+    expect(c.levels[7].patterns.map((p) => p.id)).toEqual(['p8-on-day-i']);
   });
 
   it('every emoji image has a file in public/img (ZWJ sequences included)', () => {
@@ -100,15 +138,16 @@ describe('content', () => {
     expect(new Set(imgs).size).toBe(imgs.length);
   });
 
-  it("every emoji image is 'emoji:' + 4-5 hex chars (or a ZWJ sequence of them), every swatch is 'swatch:#rrggbb'", () => {
+  it("every emoji image is 'emoji:' + 4-5 hex chars (or a ZWJ sequence of them), every swatch is 'swatch:#rrggbb', every calendar card 'cal:1-7'", () => {
     for (const w of words) {
       if (w.image.startsWith('emoji:')) expect(w.image, w.id).toMatch(/^emoji:[0-9a-f]{4,5}(-[0-9a-f]{4,5})*$/);
+      else if (w.image.startsWith('cal:')) expect(w.image, w.id).toMatch(/^cal:[1-7]$/);
       else expect(w.image, w.id).toMatch(/^swatch:#[0-9a-f]{6}$/);
     }
   });
 
-  it('spelling-eligible words contain letters only', () => {
-    for (const w of words) expect(w.en, w.id).toMatch(/^[a-z]+$/);
+  it('spelling-eligible words contain letters only (capitalised day names allowed)', () => {
+    for (const w of words) expect(w.en, w.id).toMatch(/^[A-Za-z]+$/);
   });
 
   it('every template slot named in en/he exists in slots', () => {

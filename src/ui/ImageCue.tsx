@@ -16,6 +16,44 @@ export function ImageCue({ cue, size, src }: Props) {
   const box = { width: `${item}px`, height: `${item}px`, flex: 'none' } as const;
 
   const one = (i: number) => {
+    if (cue.image.startsWith('cal:')) {
+      // A wall-calendar page: the number is the clue (יום ראשון = day 1 = Sunday … שבת = 7). No letters.
+      const r = Math.round(item * 0.16);
+      return (
+        <span
+          key={i}
+          class="cal-card"
+          style={{
+            ...box,
+            display: 'inline-flex',
+            flexDirection: 'column',
+            boxSizing: 'border-box',
+            borderRadius: `${r}px`,
+            background: '#fff',
+            border: '2px solid #0002',
+            boxShadow: '0 3px 0 #0001',
+            overflow: 'hidden',
+          }}
+        >
+          <span style={{ flex: 'none', height: `${Math.round(item * 0.24)}px`, background: '#e63946' }} />
+          <span
+            style={{
+              flex: 1,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontFamily: 'Fredoka, Nunito, system-ui, sans-serif',
+              fontWeight: 600,
+              fontSize: `${Math.round(item * 0.52)}px`,
+              lineHeight: 1,
+              color: '#2b2d42',
+            }}
+          >
+            {cue.image.slice('cal:'.length)}
+          </span>
+        </span>
+      );
+    }
     if (cue.image.startsWith('swatch:')) {
       return (
         <span

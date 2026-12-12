@@ -1,5 +1,5 @@
 {
-  "version": 2304681568,
+  "version": 3664416929,
   "levels": [
     {
       "level": 1,
@@ -1143,6 +1143,361 @@
             }
           ],
           "heExplain": "ed בסוף הפועל = עבר. yesterday = אתמול: Yesterday the boy walked = אתמול הילד הלך"
+        }
+      ]
+    },
+    {
+      "level": 8,
+      "name": "Days of the week",
+      "games": [
+        "picture-match",
+        "word-match",
+        "hear-and-tap",
+        "build-sentence",
+        "balloon-hangman",
+        "unscramble"
+      ],
+      "words": [
+        {
+          "id": "sunday",
+          "en": "Sunday",
+          "he": "יום ראשון",
+          "pos": "noun",
+          "gender": "m",
+          "countable": false,
+          "tags": [
+            "day"
+          ],
+          "image": "cal:1",
+          "level": 8
+        },
+        {
+          "id": "monday",
+          "en": "Monday",
+          "he": "יום שני",
+          "pos": "noun",
+          "gender": "m",
+          "countable": false,
+          "tags": [
+            "day"
+          ],
+          "image": "cal:2",
+          "level": 8
+        },
+        {
+          "id": "tuesday",
+          "en": "Tuesday",
+          "he": "יום שלישי",
+          "pos": "noun",
+          "gender": "m",
+          "countable": false,
+          "tags": [
+            "day"
+          ],
+          "image": "cal:3",
+          "level": 8
+        },
+        {
+          "id": "wednesday",
+          "en": "Wednesday",
+          "he": "יום רביעי",
+          "pos": "noun",
+          "gender": "m",
+          "countable": false,
+          "tags": [
+            "day"
+          ],
+          "image": "cal:4",
+          "level": 8
+        },
+        {
+          "id": "thursday",
+          "en": "Thursday",
+          "he": "יום חמישי",
+          "pos": "noun",
+          "gender": "m",
+          "countable": false,
+          "tags": [
+            "day"
+          ],
+          "image": "cal:5",
+          "level": 8
+        },
+        {
+          "id": "friday",
+          "en": "Friday",
+          "he": "יום שישי",
+          "pos": "noun",
+          "gender": "m",
+          "countable": false,
+          "tags": [
+            "day"
+          ],
+          "image": "cal:6",
+          "level": 8
+        },
+        {
+          "id": "saturday",
+          "en": "Saturday",
+          "he": "שבת",
+          "pos": "noun",
+          "gender": "f",
+          "countable": false,
+          "tags": [
+            "day"
+          ],
+          "image": "cal:7",
+          "level": 8
+        },
+        {
+          "id": "today",
+          "en": "today",
+          "he": "היום",
+          "pos": "noun",
+          "gender": "m",
+          "countable": false,
+          "image": "emoji:1f4c5",
+          "level": 8
+        },
+        {
+          "id": "morning",
+          "en": "morning",
+          "he": "בוקר",
+          "pos": "noun",
+          "gender": "m",
+          "countable": false,
+          "image": "emoji:1f305",
+          "level": 8
+        },
+        {
+          "id": "night",
+          "en": "night",
+          "he": "לילה",
+          "pos": "noun",
+          "gender": "m",
+          "countable": false,
+          "image": "emoji:1f303",
+          "level": 8
+        }
+      ],
+      "patterns": [
+        {
+          "id": "p8-on-day-i",
+          "name": "On Monday I …",
+          "level": 8,
+          "templates": [
+            {
+              "en": [
+                "On",
+                "{DAY}",
+                "I",
+                "{VERB}"
+              ],
+              "he": "ב{DAY} אני {VERB}",
+              "slots": {
+                "DAY": {
+                  "pos": "noun",
+                  "tag": "day"
+                },
+                "VERB": {
+                  "pos": "verb"
+                }
+              }
+            }
+          ],
+          "heExplain": "On Monday = ביום שני. בעברית יום ראשון הוא היום הראשון בשבוע, ובאנגלית הוא Sunday"
+        }
+      ]
+    },
+    {
+      "level": 9,
+      "name": "Long sentences",
+      "games": [
+        "picture-match",
+        "word-match",
+        "hear-and-tap",
+        "build-sentence",
+        "balloon-hangman",
+        "unscramble"
+      ],
+      "words": [
+        {
+          "id": "park",
+          "en": "park",
+          "he": "פארק",
+          "pos": "noun",
+          "gender": "m",
+          "hePlural": "פארקים",
+          "tags": [
+            "place"
+          ],
+          "image": "emoji:1f3de",
+          "level": 9
+        },
+        {
+          "id": "garden",
+          "en": "garden",
+          "he": "גינה",
+          "pos": "noun",
+          "gender": "f",
+          "hePlural": "גינות",
+          "tags": [
+            "place"
+          ],
+          "image": "emoji:1f3e1",
+          "level": 9
+        },
+        {
+          "id": "school",
+          "en": "school",
+          "he": "בית ספר",
+          "pos": "noun",
+          "gender": "m",
+          "hePlural": "בתי ספר",
+          "tags": [
+            "place"
+          ],
+          "image": "emoji:1f3eb",
+          "level": 9
+        },
+        {
+          "id": "beach",
+          "en": "beach",
+          "he": "חוף",
+          "pos": "noun",
+          "gender": "m",
+          "hePlural": "חופים",
+          "tags": [
+            "place"
+          ],
+          "image": "emoji:1f3d6",
+          "level": 9
+        },
+        {
+          "id": "forest",
+          "en": "forest",
+          "he": "יער",
+          "pos": "noun",
+          "gender": "m",
+          "hePlural": "יערות",
+          "tags": [
+            "place"
+          ],
+          "image": "emoji:1f332",
+          "level": 9
+        },
+        {
+          "id": "room",
+          "en": "room",
+          "he": "חדר",
+          "pos": "noun",
+          "gender": "m",
+          "hePlural": "חדרים",
+          "tags": [
+            "place"
+          ],
+          "image": "emoji:1f6cb",
+          "level": 9
+        },
+        {
+          "id": "street",
+          "en": "street",
+          "he": "רחוב",
+          "pos": "noun",
+          "gender": "m",
+          "hePlural": "רחובות",
+          "tags": [
+            "place"
+          ],
+          "image": "emoji:1f6e3",
+          "level": 9
+        },
+        {
+          "id": "farm",
+          "en": "farm",
+          "he": "חווה",
+          "pos": "noun",
+          "gender": "f",
+          "hePlural": "חוות",
+          "tags": [
+            "place"
+          ],
+          "image": "emoji:1f69c",
+          "level": 9
+        }
+      ],
+      "patterns": [
+        {
+          "id": "p9-adj-subj-ing-place",
+          "name": "The black dog is … in the …",
+          "level": 9,
+          "templates": [
+            {
+              "en": [
+                "The",
+                "{ADJ}",
+                "{SUBJ}",
+                "is",
+                "{VERB+ing}",
+                "in",
+                "the",
+                "{PLACE}"
+              ],
+              "he": "ה{SUBJ} ה{ADJ} {VERB} ב{PLACE}",
+              "slots": {
+                "ADJ": {
+                  "pos": "adj"
+                },
+                "SUBJ": {
+                  "pos": "noun",
+                  "tag": "animate",
+                  "excludeTag": "person"
+                },
+                "VERB": {
+                  "pos": "verb"
+                },
+                "PLACE": {
+                  "pos": "noun",
+                  "tag": "place"
+                }
+              }
+            }
+          ],
+          "heExplain": "משפט ארוך: מי + איך נראה + מה עושה + איפה. The black dog is sleeping in the garden = הכלב השחור ישן בגינה"
+        },
+        {
+          "id": "p9-yesterday-place",
+          "name": "Yesterday the … -ed in the …",
+          "level": 9,
+          "templates": [
+            {
+              "en": [
+                "Yesterday",
+                "the",
+                "{SUBJ}",
+                "{VERB+ed}",
+                "in",
+                "the",
+                "{PLACE}"
+              ],
+              "he": "אתמול ה{SUBJ} {VERB.past} ב{PLACE}",
+              "slots": {
+                "SUBJ": {
+                  "pos": "noun",
+                  "tag": "animate"
+                },
+                "VERB": {
+                  "pos": "verb",
+                  "requires": "enEd"
+                },
+                "PLACE": {
+                  "pos": "noun",
+                  "tag": "place"
+                }
+              }
+            }
+          ],
+          "heExplain": "אתמול + מי + מה עשה + איפה. Yesterday the dog walked in the park = אתמול הכלב הלך בפארק"
         }
       ]
     }
