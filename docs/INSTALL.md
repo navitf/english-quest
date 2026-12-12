@@ -5,7 +5,7 @@
 **חשוב:** התקנה ועבודה באופליין דורשות כתובת HTTPS. כתובת רשת מקומית (`http://<IP>:4173`) אינה מאובטחת, ולכן Chrome לא ירשום Service Worker ולא יציע "Install app".
 
 ### התקנה אמיתית (מ-GitHub Pages)
-1. בטאבלט, ב-Chrome, פתחו: `https://<user>.github.io/<repo>/` (הכתובת המדויקת תתמלא במשימה 16).
+1. בטאבלט, ב-Chrome, פתחו: `https://navitf.github.io/english-quest/`.
 2. תפריט Chrome (⋮) ← **"Add to Home screen"** / **"Install app"**.
 3. הפעילו את המשחק מהאייקון (מסך מלא, לרוחב).
 4. **בדיקת אופליין:** הפעילו מצב טיסה, פתחו שוב מהאייקון ושחקו סיבוב שלם, כולל קול.
@@ -26,7 +26,7 @@
 **Important:** installing and working offline require HTTPS. A LAN address (`http://<IP>:4173`) is not a secure context, so Chrome will not register the service worker or offer "Install app".
 
 ### Real install (from GitHub Pages)
-1. On the tablet, in Chrome, open `https://<user>.github.io/<repo>/` (exact URL to be filled in by Task 16).
+1. On the tablet, in Chrome, open `https://navitf.github.io/english-quest/`.
 2. Chrome menu (⋮) -> **Add to Home screen** / **Install app**.
 3. Launch from the home-screen icon (fullscreen, landscape).
 4. **Offline check:** turn on airplane mode, launch from the icon and play a full round, including audio.
