@@ -1,4 +1,4 @@
-import type { Content, Pattern, Template, Word } from '../content/schema';
+import type { Content, Pattern, SlotSpec, Template, Word } from '../content/schema';
 import type { Cue } from './types';
 
 export interface Sentence {
@@ -19,44 +19,89 @@ const isUncountable = (w: Word) => w.countable === false;
 /** `{NOUN+s}` renders singular (en and he) for uncountables and for likesSingular nouns (pizza, cake). */
 const staysSingular = (w: Word) => isUncountable(w) || w.likesSingular === true;
 
+/** The subject slot: `SUBJ` if the template has one, else `NOUN`. */
+const subjectSlot = (names: string[]): string | undefined =>
+  names.includes('SUBJ') ? 'SUBJ' : names.includes('NOUN') ? 'NOUN' : undefined;
+
+const EN_SLOT = /^\{(\w+)(\+s|\+ing|\+ed)?\}$/;
+const HE_SLOT = /\{(\w+)(?:(\+s)|\.(inf|past)|:([^|}]*)\|([^}]*))?\}/g;
+
+function enForm(w: Word, suffix: string | undefined): string {
+  if (w.pos === 'verb') {
+    if (suffix === '+s') return w.enS ?? w.en;
+    if (suffix === '+ing') return w.enIng ?? w.en;
+    if (suffix === '+ed') return w.enEd ?? w.en;
+    return w.en;
+  }
+  return suffix === '+s' && !staysSingular(w) ? pluralEn(w) : w.en;
+}
+
+/**
+ * Renders a template. English: `{X}`, `{X+s}` (noun plural / verb enS), `{X+ing}`, `{X+ed}`.
+ * Hebrew: `{X}` (noun he; verb and adjective by the subject's gender), `{X+s}` (noun plural),
+ * `{X.inf}`, `{X.past}` (by gender), `{ZE}`/`{HU}` and `{X:m-form|f-form}` keyed to gender.
+ * The subject is `SUBJ`, else `NOUN`; with neither the speaker is "I", the player — a girl.
+ */
 export function fillTemplate(
   t: Template,
   fill: Record<string, Word>,
 ): { en: string[]; he: string } {
-  const noun = fill['NOUN'];
-  const feminine = noun?.gender === 'f';
+  const subjName = subjectSlot(Object.keys(fill));
+  const subject = subjName ? fill[subjName] : undefined;
+  const feminine = subject ? subject.gender === 'f' : true;
   const en = t.en.map((tok, i) => {
-    const m = /^\{(\w+)(\+s)?\}$/.exec(tok);
+    const m = EN_SLOT.exec(tok);
     if (!m) {
-      const next = /^\{(\w+)(?:\+s)?\}$/.exec(t.en[i + 1] ?? '');
-      if (tok === 'a' && next?.[1] === 'NOUN' && /^[aeiou]/i.test(fill['NOUN']?.en ?? '')) return 'an';
+      const next = EN_SLOT.exec(t.en[i + 1] ?? '');
+      if (tok === 'a' && next && /^[aeiou]/i.test(enForm(fill[next[1]], next[2]))) return 'an';
       return tok;
     }
-    const w = fill[m[1]];
-    return m[2] && !staysSingular(w) ? pluralEn(w) : w.en;
+    return enForm(fill[m[1]], m[2]);
   });
-  const he = t.he.replace(/\{(\w+)(\+s)?\}/g, (_, name: string, plus?: string) => {
-    if (name === 'ZE') return feminine ? 'זאת' : 'זה';
-    if (name === 'HU') return feminine ? 'היא' : 'הוא';
-    const w = fill[name];
-    if (name === 'ADJ') return feminine ? (w.heF ?? w.he) : w.he;
-    return plus && !staysSingular(w) ? (w.hePlural ?? w.he) : w.he;
-  });
+  const he = t.he.replace(
+    HE_SLOT,
+    (_, name: string, plus?: string, form?: string, mForm?: string, fForm?: string) => {
+      if (mForm !== undefined) {
+        const w = fill[name];
+        const f = w?.gender ? w.gender === 'f' : feminine;
+        return f ? fForm! : mForm;
+      }
+      if (name === 'ZE') return feminine ? 'זאת' : 'זה';
+      if (name === 'HU') return feminine ? 'היא' : 'הוא';
+      const w = fill[name];
+      if (w.pos === 'verb') {
+        if (form === 'inf') return w.heInf ?? w.he;
+        if (form === 'past') return (feminine ? w.hePastF : w.hePast) ?? w.he;
+        return feminine ? (w.heF ?? w.he) : w.he;
+      }
+      if (w.pos === 'adj') return feminine ? (w.heF ?? w.he) : w.he;
+      return plus && !staysSingular(w) ? (w.hePlural ?? w.he) : w.he;
+    },
+  );
   return { en, he };
+}
+
+const hasTag = (w: Word, tag: string) => w.tags?.includes(tag) === true;
+
+/** Words that may fill a slot: pos, countable, tag, excludeTag, requires. */
+function fitsSlot(w: Word, slot: SlotSpec): boolean {
+  if (w.pos !== slot.pos) return false;
+  if (slot.countable === true && isUncountable(w)) return false;
+  if (slot.tag !== undefined && !hasTag(w, slot.tag)) return false;
+  if (slot.excludeTag !== undefined && hasTag(w, slot.excludeTag)) return false;
+  if (slot.requires === 'enEd' && !w.enEd) return false;
+  return true;
 }
 
 export function sentencesFor(pattern: Pattern, content: Content, maxLevel: number): Sentence[] {
   const words = content.levels.flatMap((l) => l.words).filter((w) => w.level <= maxLevel);
   const out: Sentence[] = [];
   pattern.templates.forEach((t, templateIndex) => {
-    const names = Object.keys(t.slots);
-    const pools = names.map((n) => {
-      const slot = t.slots[n];
-      return words.filter(
-        (w) => w.pos === slot.pos && !(slot.countable === true && isUncountable(w)),
-      );
-    });
-    const plural = t.en.some((tok) => tok.includes('+s'));
+    const subj = subjectSlot(Object.keys(t.slots));
+    // subject first, so wordIds lists it first
+    const names = Object.keys(t.slots).sort((a, b) => Number(b === subj) - Number(a === subj));
+    const pools = names.map((n) => words.filter((w) => fitsSlot(w, t.slots[n])));
+    const nounPlural = t.en.includes('{NOUN+s}');
     const combos = (i: number, acc: Word[]): Word[][] =>
       i === pools.length ? [acc] : pools[i].flatMap((w) => combos(i + 1, [...acc, w]));
     for (const combo of combos(0, [])) {
@@ -65,9 +110,12 @@ export function sentencesFor(pattern: Pattern, content: Content, maxLevel: numbe
       const { en, he } = fillTemplate(t, fill);
       const noun = fill['NOUN'];
       const adj = fill['ADJ'];
-      const cue: Cue = { image: noun?.image ?? combo[0].image };
-      if (adj) cue.tint = adj.image.replace(/^swatch:/, '');
-      if (plural && noun && !staysSingular(noun)) cue.count = 3;
+      const verb = combo.find((w) => w.pos === 'verb');
+      const cue: Cue = { image: verb?.image ?? noun?.image ?? combo[0].image };
+      if (!verb) {
+        if (adj) cue.tint = adj.image.replace(/^swatch:/, '');
+        if (nounPlural && noun && !staysSingular(noun)) cue.count = 3;
+      }
       out.push({
         patternId: pattern.id,
         templateIndex,

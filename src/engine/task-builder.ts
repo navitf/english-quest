@@ -131,8 +131,27 @@ function hearAndTapNoun(slot: Slot, noun: Word, content: Content, seen: Set<stri
   };
 }
 
+/** "Who is running?": the verb's action picture among other verbs' pictures. */
+function hearAndTapVerb(slot: Slot, verb: Word, content: Content, rnd: Rnd): Task {
+  const others = distractorsFor(verb, content, slot.mode === 0 ? 3 : 4, rnd);
+  const objects = shuffle(
+    [verb, ...others].map((w) => ({ cue: { image: w.image } as Cue, correct: w.id === verb.id })),
+    rnd,
+  );
+  const sentence = `Who is ${verb.enIng ?? verb.en}?`;
+  return {
+    game: 'hear-and-tap',
+    itemId: slot.itemId,
+    sentence,
+    objects,
+    speak: sentence,
+    he: `מי ${verb.he}?`,
+  };
+}
+
 function hearAndTap(slot: Slot, content: Content, seen: Set<string>, rnd: Rnd): Task {
   const word = findWord(content, slot.itemId);
+  if (word.pos === 'verb') return hearAndTapVerb(slot, word, content, rnd);
   return word.pos === 'adj' ? hearAndTapAdjective(slot, word, content, rnd) : hearAndTapNoun(slot, word, content, seen, rnd);
 }
 

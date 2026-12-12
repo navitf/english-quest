@@ -1,22 +1,36 @@
-export type Pos = 'noun' | 'adj';
+export type Pos = 'noun' | 'adj' | 'verb';
 export interface Word {
   id: string;
   en: string;
-  he: string;
+  he: string; // verbs: present masculine
   pos: Pos;
   gender?: 'm' | 'f'; // nouns only
-  heF?: string; // adjectives: feminine Hebrew form
+  heF?: string; // adjectives and verbs (present): feminine Hebrew form
+  tags?: string[]; // nouns: 'animate' (animals, people), 'person' (people)
+  enS?: string; // verbs: third person singular ("runs")
+  enIng?: string; // verbs: "running"
+  enEd?: string; // verbs: regular past ("walked")
+  heInf?: string; // verbs: infinitive ("לרוץ")
+  hePast?: string; // verbs: past masculine (with enEd)
+  hePastF?: string; // verbs: past feminine (with enEd)
   hePlural?: string; // countable nouns
   plural?: string; // English irregular plural (e.g. "fish")
   countable?: boolean; // default true for nouns
   likesSingular?: boolean; // "I like {NOUN+s}" stays singular: "I like pizza" / "אני אוהבת פיצה"
-  image: string; // "emoji:1f408" | "swatch:#d62828"
+  image: string; // "emoji:1f408" | "emoji:1f9d1-200d-1f3eb" | "swatch:#d62828"
   level: number;
+}
+export interface SlotSpec {
+  pos: Pos;
+  countable?: boolean;
+  tag?: string; // word must carry this tag
+  excludeTag?: string; // word must not carry this tag
+  requires?: 'enEd'; // verb must have a regular past
 }
 export interface Template {
   en: string[];
   he: string; // tokens; see Task 5 for slot syntax
-  slots: Record<string, { pos: Pos; countable?: boolean }>;
+  slots: Record<string, SlotSpec>;
 }
 export interface Pattern {
   id: string;

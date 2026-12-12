@@ -8,7 +8,9 @@ const levelsDir = join(root, 'content', 'levels');
 const outFile = join(root, 'src', 'content', 'content.json');
 
 const GAMES = ['picture-match', 'word-match', 'hear-and-tap', 'build-sentence', 'balloon-hangman'];
-const POS = ['noun', 'adj'];
+const POS = ['noun', 'adj', 'verb'];
+const TAGS = ['animate', 'person'];
+const POS_MSG = "must be 'noun', 'adj' or 'verb'";
 
 function fail(file, field, msg) {
   throw new Error(`${file}: ${field} ${msg}`);
@@ -18,14 +20,26 @@ const isStr = (v) => typeof v === 'string' && v.length > 0;
 function validateWord(file, w, i, level) {
   const f = `words[${i}]`;
   for (const k of ['id', 'en', 'he', 'image']) if (!isStr(w[k])) fail(file, `${f}.${k}`, 'must be a non-empty string');
-  if (!POS.includes(w.pos)) fail(file, `${f}.pos`, "must be 'noun' or 'adj'");
+  if (!POS.includes(w.pos)) fail(file, `${f}.pos`, POS_MSG);
   if (w.level !== level) fail(file, `${f}.level`, `must equal level ${level}`);
-  if (!/^(emoji:[0-9a-f]{4,5}|swatch:#[0-9a-f]{6})$/.test(w.image)) fail(file, `${f}.image`, 'has invalid format');
+  if (!/^(emoji:[0-9a-f]{4,5}(-[0-9a-f]{4,5}){0,4}|swatch:#[0-9a-f]{6})$/.test(w.image)) fail(file, `${f}.image`, 'has invalid format');
   if (w.gender !== undefined && !['m', 'f'].includes(w.gender)) fail(file, `${f}.gender`, "must be 'm' or 'f'");
-  for (const k of ['heF', 'hePlural', 'plural']) if (w[k] !== undefined && !isStr(w[k])) fail(file, `${f}.${k}`, 'must be a non-empty string');
+  for (const k of ['heF', 'hePlural', 'plural', 'enS', 'enIng', 'enEd', 'heInf', 'hePast', 'hePastF']) if (w[k] !== undefined && !isStr(w[k])) fail(file, `${f}.${k}`, 'must be a non-empty string');
   if (w.countable !== undefined && typeof w.countable !== 'boolean') fail(file, `${f}.countable`, 'must be boolean');
   if (w.likesSingular !== undefined && typeof w.likesSingular !== 'boolean') fail(file, `${f}.likesSingular`, 'must be boolean');
   if (w.likesSingular !== undefined && w.pos !== 'noun') fail(file, `${f}.likesSingular`, 'is for nouns only');
+  if (w.tags !== undefined) {
+    if (!Array.isArray(w.tags) || !w.tags.every((t) => TAGS.includes(t))) fail(file, `${f}.tags`, `must be an array of ${TAGS.join('/')}`);
+    if (w.pos !== 'noun') fail(file, `${f}.tags`, 'is for nouns only');
+  }
+  if (w.pos === 'verb') {
+    for (const k of ['enS', 'enIng', 'heF', 'heInf']) if (!isStr(w[k])) fail(file, `${f}.${k}`, 'is required for verbs');
+    if (w.enEd !== undefined && !(isStr(w.hePast) && isStr(w.hePastF))) fail(file, `${f}.enEd`, 'requires hePast and hePastF');
+  } else {
+    for (const k of ['enS', 'enIng', 'enEd', 'heInf', 'hePast', 'hePastF']) if (w[k] !== undefined) fail(file, `${f}.${k}`, 'is for verbs only');
+  }
+  if ((w.hePast === undefined) !== (w.hePastF === undefined) || (w.hePast !== undefined && w.enEd === undefined))
+    fail(file, `${f}.hePast`, 'hePast and hePastF go together with enEd');
 }
 
 function validatePattern(file, p, i, level) {
@@ -39,8 +53,10 @@ function validatePattern(file, p, i, level) {
     if (!isStr(t.he)) fail(file, `${g}.he`, 'must be a non-empty string');
     if (typeof t.slots !== 'object' || t.slots === null) fail(file, `${g}.slots`, 'must be an object');
     for (const [name, s] of Object.entries(t.slots)) {
-      if (!POS.includes(s.pos)) fail(file, `${g}.slots.${name}.pos`, "must be 'noun' or 'adj'");
+      if (!POS.includes(s.pos)) fail(file, `${g}.slots.${name}.pos`, POS_MSG);
       if (s.countable !== undefined && typeof s.countable !== 'boolean') fail(file, `${g}.slots.${name}.countable`, 'must be boolean');
+      for (const k of ['tag', 'excludeTag']) if (s[k] !== undefined && !TAGS.includes(s[k])) fail(file, `${g}.slots.${name}.${k}`, `must be one of ${TAGS.join('/')}`);
+      if (s.requires !== undefined && s.requires !== 'enEd') fail(file, `${g}.slots.${name}.requires`, "must be 'enEd'");
     }
   });
 }
